@@ -851,3 +851,268 @@ body[data-theme="vintage"] .photo-comment {
   -webkit-line-clamp: 2;
   margin-bottom: 8px;
 }
+
+/* ==========================================================================
+   Phase C: Lightbox Refinement, Selection Dock Overflow, Keyboard A11y &
+            Secondary Views Editorial Polish
+   ========================================================================== */
+
+/* ---------- 1. Lightbox Sidebar & Balanced Actions ---------- */
+.preview-header-sub {
+  margin-top: 4px;
+  font-size: var(--text-meta, 12px);
+  color: var(--muted);
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Sleek inline optical specs strip */
+.preview-info .specs-badge-grid {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: rgba(125, 95, 65, 0.04);
+}
+
+body[data-theme="classic"] .preview-info .specs-badge-grid {
+  background: #f5f6f8;
+  border-color: var(--border);
+}
+
+.preview-info .specs-badge-grid .spec-badge {
+  background: transparent;
+  border: none;
+  padding: 0;
+  box-shadow: none;
+  font-size: var(--text-meta, 12px);
+}
+
+.preview-info .specs-badge-grid .spec-badge.camera-badge {
+  flex: 1 0 100%;
+  padding-bottom: 5px;
+  margin-bottom: 1px;
+  border-bottom: 1px solid var(--border);
+  font-weight: 600;
+  color: var(--text);
+}
+
+/* Collapsible physical file & path details */
+.preview-file-details {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 6px 10px;
+  background: rgba(125, 95, 65, 0.03);
+}
+
+body[data-theme="classic"] .preview-file-details {
+  background: #f8f9fb;
+}
+
+body[data-theme="vintage"] .preview-file-details {
+  background: #141210;
+  border-color: #2b2723;
+}
+
+.preview-file-details summary {
+  cursor: pointer;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: var(--text-meta, 12px);
+  font-weight: 600;
+  color: var(--muted);
+  user-select: none;
+}
+
+.preview-file-details summary::-webkit-details-marker {
+  display: none;
+}
+
+.preview-file-details summary::after {
+  content: "▸";
+  font-size: 11px;
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+
+.preview-file-details[open] summary {
+  margin-bottom: 8px;
+  color: var(--text);
+}
+
+.preview-file-details[open] summary::after {
+  transform: rotate(90deg);
+}
+
+/* Balanced left/right lightbox actions */
+.preview-actions {
+  justify-content: space-between;
+  align-items: center;
+}
+
+.preview-actions-left,
+.preview-actions-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.preview-actions-right {
+  margin-left: auto;
+}
+
+/* ---------- 2. Multi-Select Floating Dock Overflow Menu ---------- */
+.selection-more-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.selection-more-menu {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  right: 0;
+  z-index: 80;
+  min-width: 176px;
+  padding: 6px;
+  border-radius: 12px;
+  background: rgba(28, 25, 22, 0.96);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.36);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  transform-origin: bottom right;
+  animation: dropdownUpIn var(--dur-fast) var(--ease-out);
+}
+
+.selection-more-menu .btn {
+  width: 100%;
+  justify-content: flex-start;
+  border-radius: 8px;
+  padding: 0 12px;
+}
+
+body[data-theme="paper"] .selection-more-menu {
+  border-radius: 4px;
+  background: #2e261f;
+  border-color: rgba(255, 253, 248, 0.18);
+}
+
+body[data-theme="vintage"] .selection-more-menu {
+  border-radius: 3px;
+  background: #171513;
+  border-color: rgba(235, 146, 52, 0.34);
+}
+
+@media (max-width: 640px) {
+  .selection-bar {
+    flex-wrap: wrap;
+    justify-content: center;
+    border-radius: 16px;
+    padding: 8px 12px;
+    gap: 6px;
+  }
+}
+
+/* ---------- 3. Custom Select Keyboard Focus State ---------- */
+.custom-select-option.is-focused {
+  background: var(--primary-light);
+  color: var(--primary-dark);
+}
+
+body[data-theme="vintage"] .custom-select-option.is-focused {
+  background: rgba(235, 146, 52, 0.2);
+  color: #f4b778;
+}
+
+/* ---------- 4. Year-in-Review Editorial KPI Strip & Charts ---------- */
+.stats-kpi-grid {
+  gap: 0;
+  padding: 8px 0 14px;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 18px;
+}
+
+.stats-kpi-card {
+  border: none !important;
+  border-right: 1px solid var(--border) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  padding: 4px 16px;
+}
+
+.stats-kpi-card:last-child {
+  border-right: none !important;
+}
+
+.stats-kpi-value {
+  font-size: 26px;
+  line-height: 1.2;
+}
+
+.stats-month-bar {
+  transition: opacity var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
+}
+
+.stats-month-col:hover .stats-month-bar {
+  opacity: 0.85;
+  transform: scaleY(1.04);
+  transform-origin: bottom;
+}
+
+@media (max-width: 640px) {
+  .stats-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px 0;
+  }
+  .stats-kpi-card:nth-child(even) {
+    border-right: none !important;
+  }
+}
+
+/* ---------- 5. Secondary Views 3-Theme Polish ---------- */
+.memory-year-title {
+  font-size: 24px;
+  line-height: 1.28;
+}
+
+body[data-theme="paper"] .trip-card,
+body[data-theme="paper"] .trip-detail-bar,
+body[data-theme="paper"] .fp-map-route-banner {
+  border: 1px solid var(--ink-line, #cbbda6);
+  box-shadow: var(--shadow-card);
+}
+
+body[data-theme="classic"] .trip-card {
+  border-radius: 16px;
+}
+
+body[data-theme="classic"] .trip-detail-bar {
+  border-radius: 12px;
+}
+
+.people-pending-banner {
+  background: var(--panel-solid);
+  border-color: var(--border);
+  box-shadow: var(--shadow-soft);
+}
+
+body[data-theme="classic"] .dup-group {
+  border-radius: 16px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .selection-more-menu,
+  .stats-month-bar,
+  .preview-file-details summary::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

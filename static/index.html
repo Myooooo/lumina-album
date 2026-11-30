@@ -274,16 +274,23 @@
        over the whole app belongs at the top level. -->
   <div id="selectionBar" class="selection-bar hidden">
     <span>已选择 <strong id="selectedCount">0</strong> 张回忆</span>
+    <button id="compareSelectedBtn" class="btn" title="同步放大对比选中的照片（至少选 2 张）"><span class="btn-icon" data-icon="compare"></span>对比选片</button>
+    <button id="exportSelectedBtn" class="btn" title="导出成网页或长图"><span class="btn-icon" data-icon="file"></span>导出回忆</button>
     <button id="deleteSelectedBtn" class="btn danger" title="暂时收起"><span class="btn-icon" data-icon="trash"></span>暂时收起</button>
     <button id="restoreSelectedBtn" class="btn" title="恢复"><span class="btn-icon" data-icon="restore"></span>恢复</button>
-    <button id="compareSelectedBtn" class="btn" title="同步放大对比选中的照片（至少选 2 张）"><span class="btn-icon" data-icon="compare"></span>对比选片</button>
-    <button id="assignPlaceSelectedBtn" class="btn" title="归入自定义地点（仅改数据库，不动原图 EXIF）"><span class="btn-icon" data-icon="pin"></span>归入地点</button>
-    <button id="exportOriginalsSelectedBtn" class="btn" title="拷贝/硬链接原图与同名 RAW 到指定目录"><span class="btn-icon" data-icon="exportFolder"></span>导出原图/RAW</button>
-    <button id="exportSelectedBtn" class="btn" title="导出成网页或长图"><span class="btn-icon" data-icon="file"></span>导出回忆</button>
-    <button id="reanalyzeSelectedBtn" class="btn" title="重新解读"><span class="btn-icon" data-icon="refresh"></span>重新解读</button>
-    <button id="permanentDeleteSelectedBtn" class="btn danger" title="彻底移除"><span class="btn-icon" data-icon="close"></span>彻底移除</button>
-    <button id="clearSelectionBtn" class="btn" title="取消选择"><span class="btn-icon" data-icon="close"></span>取消</button>
+    <div class="selection-more-wrap" id="selectionMoreWrap">
+      <button id="selectionMoreBtn" class="btn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="selectionMoreMenu" title="更多批量操作">
+        <span>更多</span><span class="btn-icon" data-icon="chevronDown"></span>
+      </button>
+      <div id="selectionMoreMenu" class="selection-more-menu hidden" role="menu" aria-label="更多批量操作">
+        <button id="assignPlaceSelectedBtn" class="btn" role="menuitem" title="归入自定义地点（仅改数据库，不动原图 EXIF）"><span class="btn-icon" data-icon="pin"></span>归入地点</button>
+        <button id="exportOriginalsSelectedBtn" class="btn" role="menuitem" title="拷贝/硬链接原图与同名 RAW 到指定目录"><span class="btn-icon" data-icon="exportFolder"></span>导出原图/RAW</button>
+        <button id="reanalyzeSelectedBtn" class="btn" role="menuitem" title="重新解读"><span class="btn-icon" data-icon="refresh"></span>重新解读</button>
+        <button id="permanentDeleteSelectedBtn" class="btn danger" role="menuitem" title="彻底移除"><span class="btn-icon" data-icon="close"></span>彻底移除</button>
+      </div>
     </div>
+    <button id="clearSelectionBtn" class="btn" title="取消选择"><span class="btn-icon" data-icon="close"></span>取消</button>
+  </div>
 
   <!-- Immersive Lightbox Preview modal -->
   <div id="previewModal" class="modal hidden">
@@ -325,13 +332,17 @@
       </div>
       <div id="previewFilmstrip" class="preview-filmstrip hidden" role="listbox" aria-label="邻近照片缩略图"></div>
       <div class="preview-actions">
-        <button id="previewDeleteBtn" class="btn danger" title="暂时收起"><span class="btn-icon" data-icon="trash"></span>暂时收起</button>
-        <button id="previewRestoreBtn" class="btn" title="恢复"><span class="btn-icon" data-icon="restore"></span>恢复</button>
-        <button id="previewPermanentDeleteBtn" class="btn danger" title="彻底移除"><span class="btn-icon" data-icon="close"></span>彻底移除</button>
-        <button id="previewSimilarBtn" class="btn" title="寻找构图与色调相似的画面"><span class="btn-icon" data-icon="similarPhotos"></span>找相似画面</button>
-        <button id="previewEditBtn" class="btn" title="编辑回忆信息"><span class="btn-icon" data-icon="edit"></span>编辑回忆</button>
-        <button id="previewReanalyzeBtn" class="btn" title="重新解读"><span class="btn-icon" data-icon="refresh"></span>重新解读</button>
-        <button id="previewFavoriteBtn" class="btn" title="珍藏"><span class="btn-icon" data-icon="heart"></span><span>珍藏</span></button>
+        <div class="preview-actions-left">
+          <button id="previewDeleteBtn" class="btn danger" title="暂时收起"><span class="btn-icon" data-icon="trash"></span>暂时收起</button>
+          <button id="previewRestoreBtn" class="btn" title="恢复"><span class="btn-icon" data-icon="restore"></span>恢复</button>
+          <button id="previewPermanentDeleteBtn" class="btn danger" title="彻底移除"><span class="btn-icon" data-icon="close"></span>彻底移除</button>
+        </div>
+        <div class="preview-actions-right">
+          <button id="previewSimilarBtn" class="btn" title="寻找构图与色调相似的画面"><span class="btn-icon" data-icon="similarPhotos"></span>找相似画面</button>
+          <button id="previewEditBtn" class="btn" title="编辑回忆信息"><span class="btn-icon" data-icon="edit"></span>编辑回忆</button>
+          <button id="previewReanalyzeBtn" class="btn" title="重新解读"><span class="btn-icon" data-icon="refresh"></span>重新解读</button>
+          <button id="previewFavoriteBtn" class="btn" title="珍藏"><span class="btn-icon" data-icon="heart"></span><span>珍藏</span></button>
+        </div>
       </div>
     </div>
   </div>

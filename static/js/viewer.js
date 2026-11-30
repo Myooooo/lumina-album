@@ -1154,12 +1154,18 @@ function updatePreview(options = {}) {
     ? `<span class="preview-frame-counter">${String(frameIdx + 1).padStart(2, "0")} / ${String(frameTotal).padStart(2, "0")}</span>`
     : "";
 
+  const headerSubParts = [
+    captureTime,
+    photo.location ? (typeof formatShortLocation === "function" ? formatShortLocation(photo.location) : photo.location) : "",
+  ].filter(Boolean);
+
   $("previewInfo").innerHTML = `
     <div class="preview-header-block">
       <div class="preview-header-top">
         <h3>${escapeHtml(photo.title || photo.filename)}</h3>
         ${frameCounterHtml}
       </div>
+      ${headerSubParts.length ? `<div class="preview-header-sub">${escapeHtml(headerSubParts.join(" · "))}</div>` : ""}
       ${rawBadge}
     </div>
 
@@ -1174,37 +1180,6 @@ function updatePreview(options = {}) {
         ${specItems.join("")}
       </div>
     ` : ""}
-
-    <div class="meta-list-block">
-      ${captureTime ? `
-        <div class="meta-item-row" title="拍摄时间">
-          ${ICONS.calendar}
-          <div class="meta-content">${escapeHtml(captureTime)}</div>
-        </div>
-      ` : ""}
-      ${photo.location ? `
-        <div class="meta-item-row" title="拍摄地点">
-          ${ICONS.pin}
-          <div class="meta-content">${escapeHtml(photo.location)}</div>
-        </div>
-      ` : ""}
-      ${isVideo ? "" : `
-      <div class="meta-item-row" title="尺寸分辨率">
-        ${ICONS.imageSize}
-        <div class="meta-content">${photo.width ? photo.width + " × " + photo.height : "-"}</div>
-      </div>
-      `}
-      <div class="meta-item-row" title="文件大小">
-        ${ICONS.fileSize}
-        <div class="meta-content">${fileSizeText(photo)}</div>
-      </div>
-      ${videoDetailRows(photo)}
-      <div class="meta-item-row" title="物理路径">
-        ${ICONS.path}
-        <div class="meta-content">${pathActionHtml(photo.path, "原图", photo.id)}</div>
-      </div>
-      ${rawDetailRow(photo)}
-    </div>
 
     <div class="dimension-section">
       <div class="dimension-section-title">
@@ -1224,6 +1199,40 @@ function updatePreview(options = {}) {
         <div class="meta-content">${photo.tags.map((t) => `<button type="button" class="tag tag-filter-btn" data-preview-tag="${escapeHtml(t)}" title="查看全部「${escapeHtml(t)}」照片">${escapeHtml(t)}</button>`).join(" ")}</div>
       </div>
     ` : ""}
+
+    <details class="preview-file-details">
+      <summary>文件与路径详情</summary>
+      <div class="meta-list-block">
+        ${captureTime ? `
+          <div class="meta-item-row" title="拍摄时间">
+            ${ICONS.calendar}
+            <div class="meta-content">${escapeHtml(captureTime)}</div>
+          </div>
+        ` : ""}
+        ${photo.location ? `
+          <div class="meta-item-row" title="拍摄地点">
+            ${ICONS.pin}
+            <div class="meta-content">${escapeHtml(photo.location)}</div>
+          </div>
+        ` : ""}
+        ${isVideo ? "" : `
+        <div class="meta-item-row" title="尺寸分辨率">
+          ${ICONS.imageSize}
+          <div class="meta-content">${photo.width ? photo.width + " × " + photo.height : "-"}</div>
+        </div>
+        `}
+        <div class="meta-item-row" title="文件大小">
+          ${ICONS.fileSize}
+          <div class="meta-content">${fileSizeText(photo)}</div>
+        </div>
+        ${videoDetailRows(photo)}
+        <div class="meta-item-row" title="物理路径">
+          ${ICONS.path}
+          <div class="meta-content">${pathActionHtml(photo.path, "原图", photo.id)}</div>
+        </div>
+        ${rawDetailRow(photo)}
+      </div>
+    </details>
 
     ${photo.error ? `
       <div class="meta-item-row is-error" title="解析错误">
@@ -1256,26 +1265,52 @@ function renderPreviewFilmstrip(order, activeIdx) {
   const windowHalf = 12;
   const start = Math.max(0, activeIdx - windowHalf);
   const end = Math.min(order.length, activeIdx + windowHalf + 1);
-  const items = [];
+  const desired = [];
   for (let i = start; i < end; i += 1) {
     const pid = order[i];
     const p = photoById(pid);
-    if (!p) continue;
-    const isActive = i === activeIdx;
-    items.push(`
-      <button type="button" class="filmstrip-thumb${isActive ? " is-active" : ""}"
-              data-photo-id="${pid}" role="option" aria-selected="${isActive ? "true" : "false"}"
-              title="${escapeHtml(p.title || p.filename)}">
-        <img src="${thumbnailUrl(p)}" alt="" loading="lazy" decoding="async" />
-      </button>
-    `);
+    if (p) desired.push({ pid, photo: p, active: i === activeIdx });
   }
-  if (items.length <= 1) {
+  if (desired.length <= 1) {
     strip.classList.add("hidden");
     strip.innerHTML = "";
     return;
   }
-  strip.innerHTML = items.join("");
+
+  // Reuse existing thumb buttons in place to prevent image decode flicker during rapid navigation.
+  const existing = new Map();
+  strip.querySelectorAll(".filmstrip-thumb[data-photo-id]").forEach((btn) => {
+    existing.set(Number(btn.dataset.photoId), btn);
+  });
+  const wantedIds = new Set(desired.map((d) => d.pid));
+  existing.forEach((btn, pid) => {
+    if (!wantedIds.has(pid)) btn.remove();
+  });
+
+  desired.forEach((entry, idx) => {
+    let btn = existing.get(entry.pid);
+    if (!btn) {
+      btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "filmstrip-thumb";
+      btn.dataset.photoId = String(entry.pid);
+      btn.setAttribute("role", "option");
+      btn.title = entry.photo.title || entry.photo.filename || "";
+      const thumbImg = document.createElement("img");
+      thumbImg.src = thumbnailUrl(entry.photo);
+      thumbImg.alt = "";
+      thumbImg.loading = "lazy";
+      thumbImg.decoding = "async";
+      btn.appendChild(thumbImg);
+    }
+    btn.classList.toggle("is-active", entry.active);
+    btn.setAttribute("aria-selected", entry.active ? "true" : "false");
+    const currentAt = strip.children[idx];
+    if (currentAt !== btn) {
+      strip.insertBefore(btn, currentAt || null);
+    }
+  });
+
   strip.classList.remove("hidden");
   const activeBtn = strip.querySelector(".filmstrip-thumb.is-active");
   if (activeBtn && typeof activeBtn.scrollIntoView === "function") {

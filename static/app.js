@@ -198,6 +198,30 @@ function init() {
     updateSelectionBar();
     renderGallery();
   });
+  const selectionMoreBtn = $("selectionMoreBtn");
+  const selectionMoreMenu = $("selectionMoreMenu");
+  const selectionMoreWrap = $("selectionMoreWrap");
+  const closeSelectionMore = () => {
+    if (selectionMoreMenu) selectionMoreMenu.classList.add("hidden");
+    if (selectionMoreBtn) selectionMoreBtn.setAttribute("aria-expanded", "false");
+  };
+  if (selectionMoreBtn && selectionMoreMenu) {
+    selectionMoreBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const willOpen = selectionMoreMenu.classList.contains("hidden");
+      selectionMoreMenu.classList.toggle("hidden", !willOpen);
+      selectionMoreBtn.setAttribute("aria-expanded", willOpen ? "true" : "false");
+    });
+    selectionMoreMenu.addEventListener("click", () => {
+      closeSelectionMore();
+    });
+    document.addEventListener("click", (e) => {
+      if (selectionMoreWrap && !selectionMoreWrap.contains(e.target)) closeSelectionMore();
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") closeSelectionMore();
+    });
+  }
   initGalleryEvents();
 
   $("previewPrevBtn").addEventListener("click", () => navigatePreview(-1));

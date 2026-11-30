@@ -399,6 +399,19 @@ function updateSelectionBar() {
   if (cmpBtn) cmpBtn.classList.toggle("hidden", count < 2);
   const origBtn = $("exportOriginalsSelectedBtn");
   if (origBtn) origBtn.classList.toggle("hidden", !hasActive);
+  const moreWrap = $("selectionMoreWrap");
+  const moreMenu = $("selectionMoreMenu");
+  const moreBtn = $("selectionMoreBtn");
+  if (moreMenu) {
+    if (count <= 0) {
+      moreMenu.classList.add("hidden");
+      if (moreBtn) moreBtn.setAttribute("aria-expanded", "false");
+    }
+    if (moreWrap) {
+      const hasMoreItems = [...moreMenu.children].some((btn) => !btn.classList.contains("hidden"));
+      moreWrap.classList.toggle("hidden", !hasMoreItems);
+    }
+  }
   if (count > 0) showStrip(bar);
   else hideStrip(bar);
 }

@@ -55,11 +55,53 @@ window.LuminaUI = (() => {
     if (document.body) document.body.classList.toggle("modal-open", hasOpen);
   }
 
+  function getModalFocusables(modalEl) {
+    if (!modalEl) return [];
+    const candidates = modalEl.querySelectorAll(
+      'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+    );
+    return [...candidates].filter((node) => {
+      if (node.offsetParent === null && window.getComputedStyle(node).position !== "fixed") return false;
+      return !node.closest(".hidden");
+    });
+  }
+
+  let modalTrapBound = false;
+  function ensureModalFocusTrap() {
+    if (modalTrapBound || typeof document === "undefined") return;
+    modalTrapBound = true;
+    document.addEventListener("keydown", (e) => {
+      if (e.key !== "Tab" || !openLayers.length) return;
+      const topLevel = MODAL_LAYER_BASE + Math.max(...openLayers);
+      const activeModal = [...document.querySelectorAll(".modal:not(.hidden), #fullscreenModal:not(.hidden)")].find(
+        (m) => m._luminaLayer === topLevel
+      );
+      if (!activeModal) return;
+      const focusables = getModalFocusables(activeModal);
+      if (!focusables.length) return;
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      if (e.shiftKey) {
+        if (document.activeElement === first || !activeModal.contains(document.activeElement)) {
+          e.preventDefault();
+          last.focus();
+        }
+      } else if (document.activeElement === last || !activeModal.contains(document.activeElement)) {
+        e.preventDefault();
+        first.focus();
+      }
+    });
+  }
+
   function showModal(el) {
     if (!el) return;
+    ensureModalFocusTrap();
     if (el._luminaExitTimer) {
       clearTimeout(el._luminaExitTimer);
       el._luminaExitTimer = null;
+    }
+    if (!el._luminaPrevFocus && typeof document !== "undefined" && document.activeElement && !el.contains(document.activeElement)) {
+      el._luminaPrevFocus = document.activeElement;
     }
     // Re-opening the same dialog (a second confirm on top of the first) must also
     // move it to the front.
@@ -71,6 +113,15 @@ window.LuminaUI = (() => {
     el.classList.remove("closing");
     el.classList.remove("hidden");
     syncModalScrollLock();
+    if (el.id !== "loadingModal" && typeof setTimeout === "function") {
+      setTimeout(() => {
+        if (el.classList.contains("hidden") || el.contains(document.activeElement)) return;
+        const focusables = getModalFocusables(el);
+        if (focusables.length && typeof focusables[0].focus === "function") {
+          focusables[0].focus();
+        }
+      }, 0);
+    }
   }
 
   function releaseLayer(layer) {
@@ -112,6 +163,11 @@ window.LuminaUI = (() => {
         el.style.zIndex = "";
       }
       syncModalScrollLock();
+      const prev = el._luminaPrevFocus;
+      el._luminaPrevFocus = null;
+      if (prev && prev.isConnected && typeof prev.focus === "function") {
+        try { prev.focus(); } catch (_e) {}
+      }
       if (typeof onHidden === "function") onHidden();
     };
     if (prefersReducedMotion()) {
@@ -169,6 +225,7 @@ window.LuminaUI = (() => {
     wrapper.appendChild(menu);
 
     let exitTimer = null;
+    let focusedIdx = -1;
 
     function updateLabel() {
       const opt = select.options[select.selectedIndex];
@@ -176,14 +233,28 @@ window.LuminaUI = (() => {
       if (labelEl) labelEl.textContent = opt ? opt.text : "";
     }
 
+    function setFocusedOption(nextIdx) {
+      const items = [...menu.querySelectorAll(".custom-select-option")];
+      if (!items.length) return;
+      focusedIdx = Math.max(0, Math.min(items.length - 1, nextIdx));
+      items.forEach((it, idx) => it.classList.toggle("is-focused", idx === focusedIdx));
+      const target = items[focusedIdx];
+      if (target && typeof target.scrollIntoView === "function") {
+        target.scrollIntoView({ block: "nearest" });
+      }
+    }
+
     function buildMenu() {
       menu.innerHTML = "";
-      [...select.options].forEach((opt) => {
+      focusedIdx = -1;
+      [...select.options].forEach((opt, idx) => {
         const item = document.createElement("div");
         item.className = "custom-select-option" + (opt.selected ? " selected" : "");
         item.setAttribute("role", "option");
         item.setAttribute("aria-selected", opt.selected ? "true" : "false");
         item.textContent = opt.text;
+        if (opt.selected) focusedIdx = idx;
+        item.addEventListener("mouseenter", () => setFocusedOption(idx));
         item.addEventListener("click", () => {
           select.value = opt.value;
           select.dispatchEvent(new Event("change", { bubbles: true }));
@@ -245,9 +316,31 @@ window.LuminaUI = (() => {
     }
 
     function onKeyDown(e) {
+      const items = [...menu.querySelectorAll(".custom-select-option")];
       if (e.key === "Escape") {
         e.stopPropagation();
         close();
+        trigger.focus();
+      } else if (e.key === "ArrowDown") {
+        e.preventDefault();
+        e.stopPropagation();
+        setFocusedOption(focusedIdx < 0 ? 0 : focusedIdx + 1);
+      } else if (e.key === "ArrowUp") {
+        e.preventDefault();
+        e.stopPropagation();
+        setFocusedOption(focusedIdx < 0 ? items.length - 1 : focusedIdx - 1);
+      } else if (e.key === "Home") {
+        e.preventDefault();
+        e.stopPropagation();
+        setFocusedOption(0);
+      } else if (e.key === "End") {
+        e.preventDefault();
+        e.stopPropagation();
+        setFocusedOption(items.length - 1);
+      } else if ((e.key === "Enter" || e.key === " ") && focusedIdx >= 0 && items[focusedIdx]) {
+        e.preventDefault();
+        e.stopPropagation();
+        items[focusedIdx].click();
         trigger.focus();
       }
     }
@@ -317,6 +410,15 @@ window.LuminaUI = (() => {
       e.stopPropagation();
       if (menu.classList.contains("open")) close();
       else open();
+    });
+
+    trigger.addEventListener("keydown", (e) => {
+      if ((e.key === "ArrowDown" || e.key === "ArrowUp") && !menu.classList.contains("open")) {
+        e.preventDefault();
+        e.stopPropagation();
+        open();
+        if (focusedIdx >= 0) setFocusedOption(focusedIdx);
+      }
     });
 
     document.addEventListener("click", (e) => {

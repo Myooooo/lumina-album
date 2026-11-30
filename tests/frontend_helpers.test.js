@@ -2323,6 +2323,18 @@ section("people & pets (人物与宠物)");
         !/dimensionValues\(dims, photo\.score, isVideo\)/.test(src),
       true
     );
+    check(
+      "Phase C lightbox incremental filmstrip, collapsible file details, selection dock overflow & select keyboard nav",
+      /id="selectionMoreBtn"/.test(indexHtml) &&
+        /id="selectionMoreMenu"/.test(indexHtml) &&
+        /preview-actions-left/.test(indexHtml) &&
+        /preview-file-details/.test(src) &&
+        /strip\.querySelectorAll\("\.filmstrip-thumb\[data-photo-id\]"\)/.test(src) &&
+        /setFocusedOption/.test(src) &&
+        /ensureModalFocusTrap/.test(src) &&
+        /\.selection-more-menu\s*\{/.test(designCss),
+      true
+    );
   }
 }
 
