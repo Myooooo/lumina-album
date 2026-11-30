@@ -2290,6 +2290,27 @@ section("people & pets (人物与宠物)");
       true
     );
   }
+  {
+    const designCss = fs.readFileSync(
+      path.join(__dirname, "..", "static", "css", "design-system.css"),
+      "utf8"
+    );
+    const baseCss = fs.readFileSync(
+      path.join(__dirname, "..", "static", "style.css"),
+      "utf8"
+    );
+    check(
+      "Phase A design system tokens, 4-step typography, neutral Classic palette & theme naming cohesion",
+      /href="\/static\/css\/design-system\.css"/.test(indexHtml) &&
+        /--radius-lg:\s*16px/.test(baseCss) &&
+        /--ink-line:\s*#cbbda6/.test(baseCss) &&
+        /--text-display:\s*22px/.test(baseCss) &&
+        /经典画册 · Classic/.test(indexHtml) &&
+        /body\[data-theme="classic"\]\s*\{[\s\S]*--bg:\s*#f5f6f8/.test(designCss) &&
+        /body\[data-theme="paper"\]\s*\{[\s\S]*--ink-line:\s*#cbbda6/.test(designCss),
+      true
+    );
+  }
 }
 
 console.log(
