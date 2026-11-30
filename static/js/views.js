@@ -385,6 +385,9 @@ async function toggleCardFavorite(photo) {
 function updateSelectionBar() {
   const bar = $("selectionBar");
   const count = state.selected.size;
+  if (document.body) {
+    document.body.classList.toggle("has-selection", count > 0);
+  }
   if (count > 0) $("selectedCount").textContent = count;
   const hasDeleted = state.photos.some((p) => state.selected.has(p.id) && p.status === "deleted");
   const hasActive = state.photos.some((p) => state.selected.has(p.id) && p.status !== "deleted");

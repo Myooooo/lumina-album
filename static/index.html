@@ -72,34 +72,6 @@
         <button id="settingsBtn" class="btn icon-only" title="设置"><span class="btn-icon" data-icon="settings"></span></button>
       </div>
     </div>
-    <div class="folder-row">
-      <div class="folder-input-wrapper">
-        <span class="input-icon" id="folderInputIcon"></span>
-        <input id="folderInput" type="text" placeholder="选择存放照片的文件夹，例如 D:\Photos" />
-        <!-- Shown only while the open album is hidden: the path itself is the
-             only place that says so, because hidden albums do not appear in
-             any path selector. -->
-        <span id="folderHiddenBadge" class="folder-hidden-badge hidden"
-              title="这个目录已隐藏，请在「设置 → 系统 → 查看隐藏的目录」中重新进入">已隐藏</span>
-        <button id="folderHistoryBtn" class="folder-history-toggle" type="button"
-                title="整理过的文件夹" aria-haspopup="listbox" aria-expanded="false"
-                aria-controls="folderHistory"><span class="btn-icon" data-icon="chevronDown"></span></button>
-        <div id="folderHistory" class="folder-history hidden" role="listbox" aria-label="整理过的文件夹"></div>
-      </div>
-      <button id="browseBtn" class="btn" title="浏览文件夹"><span class="btn-icon" data-icon="folder"></span>浏览</button>
-      <button id="openFolderBtn" class="btn icon-only" title="在文件管理器中打开"><span class="btn-icon" data-icon="folderOpen"></span></button>
-      <span class="toolbar-divider" aria-hidden="true"></span>
-      <button id="scanBtn" class="btn primary"><span class="btn-icon" data-icon="sparkles"></span>开始整理</button>
-      <button id="rebuildIndexBtn" class="btn" title="同步相册"><span class="btn-icon" data-icon="sync"></span>同步相册</button>
-      <label class="force-label"><input type="checkbox" id="forceScan" /> 重新整理全部</label>
-      <span class="toolbar-divider" aria-hidden="true"></span>
-      <button id="importBtn" class="btn" title="从 SD 卡导入"><span class="btn-icon" data-icon="import"></span>从 SD 卡导入</button>
-      <button id="cardStatusBtn" class="btn card-status hidden" title="相机相册 / SD 卡状态">
-        <span class="btn-icon" id="cardStatusIcon" data-icon="sdCard"></span>
-        <span id="cardStatusText">SD 卡已连接</span>
-        <span id="cardPendingDot" class="card-pending-dot hidden">0</span>
-      </button>
-    </div>
     <div id="cardBanner" class="card-banner hidden">
       <span class="btn-icon" data-icon="sdCard"></span>
       <span id="cardBannerText"></span>
@@ -119,6 +91,36 @@
   <!-- 相册: the grid the app opens on. Kept as one block so the other three
        views replace it wholesale rather than layering over it. -->
   <div id="albumView" class="page-view">
+    <div id="albumFolderBar" class="album-folder-bar">
+      <div class="folder-row">
+        <div class="folder-input-wrapper">
+          <span class="input-icon" id="folderInputIcon"></span>
+          <input id="folderInput" type="text" placeholder="选择存放照片的文件夹，例如 D:\Photos" />
+          <!-- Shown only while the open album is hidden: the path itself is the
+               only place that says so, because hidden albums do not appear in
+               any path selector. -->
+          <span id="folderHiddenBadge" class="folder-hidden-badge hidden"
+                title="这个目录已隐藏，请在「设置 → 系统 → 查看隐藏的目录」中重新进入">已隐藏</span>
+          <button id="folderHistoryBtn" class="folder-history-toggle" type="button"
+                  title="整理过的文件夹" aria-haspopup="listbox" aria-expanded="false"
+                  aria-controls="folderHistory"><span class="btn-icon" data-icon="chevronDown"></span></button>
+          <div id="folderHistory" class="folder-history hidden" role="listbox" aria-label="整理过的文件夹"></div>
+        </div>
+        <button id="browseBtn" class="btn" title="浏览文件夹"><span class="btn-icon" data-icon="folder"></span>浏览</button>
+        <button id="openFolderBtn" class="btn icon-only" title="在文件管理器中打开"><span class="btn-icon" data-icon="folderOpen"></span></button>
+        <span class="toolbar-divider" aria-hidden="true"></span>
+        <button id="scanBtn" class="btn primary"><span class="btn-icon" data-icon="sparkles"></span>开始整理</button>
+        <button id="rebuildIndexBtn" class="btn" title="同步相册"><span class="btn-icon" data-icon="sync"></span>同步相册</button>
+        <label class="force-label"><input type="checkbox" id="forceScan" /> 重新整理全部</label>
+        <span class="toolbar-divider" aria-hidden="true"></span>
+        <button id="importBtn" class="btn" title="从 SD 卡导入"><span class="btn-icon" data-icon="import"></span>从 SD 卡导入</button>
+        <button id="cardStatusBtn" class="btn card-status hidden" title="相机相册 / SD 卡状态">
+          <span class="btn-icon" id="cardStatusIcon" data-icon="sdCard"></span>
+          <span id="cardStatusText">SD 卡已连接</span>
+          <span id="cardPendingDot" class="card-pending-dot hidden">0</span>
+        </button>
+      </div>
+    </div>
     <div id="albumStickyBar" class="album-sticky-bar">
       <section class="stats" id="statsBar">
         <div class="stat clickable-stat" data-filter="all">

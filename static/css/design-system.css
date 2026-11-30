@@ -473,3 +473,381 @@ body[data-theme="vintage"] .people-silent-badge {
 .trip-card-badge {
   background: rgba(18, 16, 14, 0.84);
 }
+
+/* ==========================================================================
+   Phase B: Single-Row Masthead, Non-Sticky Album Folder Bar &
+            Decluttered Gallery Cards with Progressive Disclosure
+   ========================================================================== */
+
+/* ---------- 1. Single-Row Masthead (.topbar) & Scrolled Separation ---------- */
+.topbar {
+  padding: 8px var(--page-pad-x);
+  box-shadow: none;
+}
+
+.topbar .view-switcher-row {
+  min-height: 40px;
+  margin-bottom: 0;
+}
+
+body.is-scrolled .topbar,
+body:not([data-view="album"]).is-scrolled .topbar {
+  box-shadow: 0 4px 20px rgba(15, 20, 30, 0.06);
+}
+
+body[data-theme="vintage"].is-scrolled .topbar {
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
+}
+
+/* ---------- 2. Non-Sticky Album Folder Bar (Scrolls Away with Content) ---------- */
+.album-folder-bar {
+  position: relative;
+  z-index: 32;
+  margin: calc(-18px - 1px) calc(-1 * var(--page-pad-x)) 0;
+  padding: 10px var(--page-pad-x);
+  border-bottom: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.42);
+}
+
+body[data-theme="classic"] .album-folder-bar {
+  background: rgba(255, 255, 255, 0.62);
+}
+
+body[data-theme="paper"] .album-folder-bar {
+  background: rgba(246, 241, 230, 0.72);
+  border-bottom: 1px dashed var(--border-strong);
+}
+
+body[data-theme="vintage"] .album-folder-bar {
+  background: rgba(20, 18, 16, 0.84);
+  border-bottom: 1px solid var(--border);
+}
+
+/* ---------- 3. Streamlined Sticky Album Console (Stats + Filters) ---------- */
+.album-sticky-bar {
+  margin: 0 calc(-1 * var(--page-pad-x)) 14px;
+  padding: 8px var(--page-pad-x) 10px;
+}
+
+body[data-view="album"] .album-sticky-bar {
+  box-shadow: 0 6px 20px rgba(15, 20, 30, 0.045);
+}
+
+body[data-theme="vintage"][data-view="album"] .album-sticky-bar {
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+}
+
+.stats {
+  gap: 4px;
+  padding: 0 0 8px;
+}
+
+.stat {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  padding: 5px 11px;
+  border-radius: var(--radius-sm);
+  gap: 6px;
+}
+
+.stat:hover {
+  background: rgba(125, 95, 65, 0.07);
+  border-color: transparent;
+  box-shadow: none;
+}
+
+body[data-theme="classic"] .stat {
+  border-radius: 999px;
+}
+
+body[data-theme="classic"] .stat:hover {
+  background: rgba(21, 23, 28, 0.05);
+  border-color: transparent;
+  box-shadow: none;
+}
+
+body[data-theme="classic"] .stat.active {
+  background: #ffffff;
+  border-color: var(--border);
+  box-shadow: 0 2px 8px rgba(15, 20, 30, 0.07);
+}
+
+body[data-theme="paper"] .stat {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  border-radius: 3px;
+}
+
+body[data-theme="paper"] .stat:hover {
+  background: rgba(147, 87, 51, 0.08);
+  border-color: transparent;
+  box-shadow: none;
+}
+
+body[data-theme="paper"] .stat.active {
+  background: #2e261f;
+  border-color: #2e261f;
+  box-shadow: 2px 2px 0 rgba(147, 87, 51, 0.35);
+}
+
+body[data-theme="vintage"] .stat {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+body[data-theme="vintage"] .stat:hover {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: transparent;
+}
+
+body[data-theme="vintage"] .stat.active {
+  background: #eb9234;
+  border-color: #eb9234;
+}
+
+@media (max-width: 720px) {
+  .album-folder-bar {
+    margin: calc(-14px - 1px) calc(-1 * var(--page-pad-x)) 0;
+    padding: 8px var(--page-pad-x);
+  }
+  .album-sticky-bar {
+    margin: 0 calc(-1 * var(--page-pad-x)) 12px;
+  }
+}
+
+@media (max-width: 640px) {
+  .topbar {
+    padding: 8px 14px;
+  }
+}
+
+/* ---------- 4. Decluttered Photo Cards & Progressive Disclosure ---------- */
+/* Checkbox moves to top-left of .polaroid-photo-frame; badges move to bottom-left */
+.polaroid-photo-frame > .card-check {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 9;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid rgba(21, 23, 28, 0.14);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.16);
+  opacity: 0;
+  transition: opacity var(--dur-fast) var(--ease-out),
+              transform var(--dur-press) var(--ease-out);
+}
+
+body[data-theme="paper"] .polaroid-photo-frame > .card-check {
+  border-radius: 3px;
+  background: rgba(255, 253, 248, 0.94);
+  border-color: var(--border-strong);
+}
+
+body[data-theme="vintage"] .polaroid-photo-frame > .card-check {
+  border-radius: 2px;
+  background: rgba(17, 16, 15, 0.88);
+  border-color: rgba(235, 146, 52, 0.42);
+}
+
+.polaroid-card:hover .polaroid-photo-frame > .card-check,
+.polaroid-card:focus-within .polaroid-photo-frame > .card-check,
+.polaroid-photo-frame > .card-check:has(input:checked),
+body.has-selection .polaroid-photo-frame > .card-check {
+  opacity: 1;
+}
+
+/* Bottom-left placement for RAW & Live badges so top-left checkbox stays unobstructed */
+.polaroid-photo-frame > .raw-badge-card,
+body[data-theme="vintage"] .polaroid-photo-frame > .raw-badge-card {
+  top: auto;
+  bottom: 10px;
+  left: 10px;
+}
+
+.polaroid-photo-frame > .live-badge,
+body[data-theme="vintage"] .polaroid-photo-frame > .live-badge {
+  top: auto;
+  bottom: 10px;
+  left: 10px;
+}
+
+.polaroid-photo-frame > .raw-badge-card + .live-badge,
+body[data-theme="vintage"] .polaroid-photo-frame > .raw-badge-card + .live-badge {
+  top: auto;
+  bottom: 40px;
+  left: 10px;
+}
+
+.polaroid-photo-frame > .favorite-btn,
+body[data-theme="paper"] .polaroid-photo-frame > .favorite-btn,
+body[data-theme="vintage"] .polaroid-photo-frame > .favorite-btn {
+  top: 10px;
+  right: 10px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .polaroid-photo-frame > .favorite-btn {
+    opacity: 0;
+  }
+  .polaroid-card:hover .polaroid-photo-frame > .favorite-btn,
+  .polaroid-card:focus-within .polaroid-photo-frame > .favorite-btn,
+  .polaroid-photo-frame > .favorite-btn.active {
+    opacity: 1;
+  }
+}
+
+@media (hover: none) {
+  .polaroid-photo-frame > .card-check,
+  .polaroid-photo-frame > .favorite-btn {
+    opacity: 1;
+  }
+}
+
+/* Title row with inline vermilion Paper seal (replaces colliding ::after stamp) */
+.card-title-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.card-title-row .photo-title {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.paper-highscore-seal {
+  display: none;
+  flex: 0 0 auto;
+  padding: 1px 5px;
+  border: 1px solid rgba(168, 66, 50, 0.55);
+  border-radius: 2px;
+  color: var(--ink-vermilion, #a84232);
+  background: rgba(168, 66, 50, 0.06);
+  font-family: var(--font-serif);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  line-height: 1.25;
+}
+
+body[data-theme="paper"] .paper-highscore-seal {
+  display: inline-flex;
+  align-items: center;
+}
+
+body[data-theme="paper"] .polaroid-card:not(.is-video) .polaroid-inner[data-high-score="1"]::after {
+  display: none;
+}
+
+/* Quiet card footer: progressive disclosure of per-card actions */
+.polaroid-card .card-actions {
+  margin-top: 6px;
+  padding-top: 0;
+  border-top: none;
+  min-height: 0;
+}
+
+.polaroid-card .card-actions-readonly {
+  margin-top: 6px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .polaroid-card .card-btn-group {
+    opacity: 0;
+    transition: opacity var(--dur-fast) var(--ease-out);
+  }
+  .polaroid-card:hover .card-btn-group,
+  .polaroid-card:focus-within .card-btn-group,
+  .polaroid-card:has(.restore-btn) .card-btn-group {
+    opacity: 1;
+  }
+}
+
+/* Clean Wall mode: hide polaroid-body outright while .card-check stays on frame */
+body[data-density="wall"] .polaroid-body {
+  display: none !important;
+}
+
+/* ---------- 5. Per-Theme Card Craft Polish ---------- */
+/* Paper: gentler tilt, 2-line WenKai caption, clean borderless #tag metadata */
+body[data-theme="paper"] .polaroid-card:nth-child(odd) { --rot: -0.7deg; }
+body[data-theme="paper"] .polaroid-card:nth-child(even) { --rot: 0.6deg; }
+body[data-theme="paper"] .polaroid-card:nth-child(3n) { --rot: -0.35deg; }
+
+body[data-theme="paper"] .photo-comment {
+  -webkit-line-clamp: 2;
+  margin: 0 0 8px;
+}
+
+body[data-theme="paper"] .tag {
+  background: transparent;
+  border: none;
+  padding: 0 4px 0 0;
+  color: var(--muted);
+}
+
+body[data-theme="paper"] .tag::before {
+  content: "#";
+  opacity: 0.65;
+  margin-right: 1px;
+}
+
+/* Classic: crisp matte frame, quiet borderless tags, sleek modern dark-glass video card */
+body[data-theme="classic"] .polaroid-card:not(.is-video) .polaroid-inner {
+  padding: 8px 8px 12px;
+}
+
+body[data-theme="classic"] .tag {
+  background: transparent;
+  border: none;
+  padding: 0 6px 0 0;
+  color: var(--muted);
+}
+
+body[data-theme="classic"] .tag::before {
+  content: "#";
+  opacity: 0.55;
+  margin-right: 1px;
+}
+
+body[data-theme="classic"] .polaroid-card.is-video .film-strip {
+  display: none;
+}
+
+body[data-theme="classic"] .polaroid-card.is-video .polaroid-inner {
+  background: #181a1f;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 16px;
+  padding: 8px 8px 12px;
+  box-shadow: var(--shadow-card);
+}
+
+body[data-theme="classic"] .polaroid-card.is-video .polaroid-photo-frame {
+  border-radius: 10px;
+}
+
+body[data-theme="classic"] .polaroid-card.is-video .tag {
+  background: transparent;
+  border: none;
+  color: #a4acb8;
+}
+
+/* Vintage: quiet darkroom body spacing & refined single total score */
+body[data-theme="vintage"] .polaroid-card:not(.is-video) .polaroid-body {
+  padding: 12px 14px 12px;
+}
+
+body[data-theme="vintage"] .photo-comment {
+  -webkit-line-clamp: 2;
+  margin-bottom: 8px;
+}

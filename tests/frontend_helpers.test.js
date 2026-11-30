@@ -2310,6 +2310,19 @@ section("people & pets (人物与宠物)");
         /body\[data-theme="paper"\]\s*\{[\s\S]*--ink-line:\s*#cbbda6/.test(designCss),
       true
     );
+    check(
+      "Phase B non-sticky albumFolderBar, single total score on card front, authentic vintage film label & has-selection",
+      /id="albumFolderBar" class="album-folder-bar"/.test(indexHtml) &&
+        indexHtml.indexOf('id="albumFolderBar"') > indexHtml.indexOf("</header>") &&
+        indexHtml.indexOf('id="albumFolderBar"') < indexHtml.indexOf('id="albumStickyBar"') &&
+        /\.album-folder-bar\s*\{/.test(designCss) &&
+        /has-selection/.test(src) &&
+        /paper-highscore-seal/.test(src) &&
+        /LUMINA 35MM/.test(src) &&
+        !/KODAK PORTRA 400/.test(src) &&
+        !/dimensionValues\(dims, photo\.score, isVideo\)/.test(src),
+      true
+    );
   }
 }
 

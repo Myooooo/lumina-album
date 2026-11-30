@@ -708,17 +708,14 @@ function formatShortLocation(raw) {
   return text.length > 16 ? `${text.slice(0, 15)}…` : text;
 }
 
-const VINTAGE_FILM_STOCKS = [
-  "KODAK PORTRA 400",
-  "FUJIFILM SUPERIA 400",
-  "KODAK GOLD 200",
-  "CINESTILL 800T",
-  "ILFORD HP5 PLUS 400",
-];
-
 function vintageFilmCode(photo) {
-  const id = Math.abs(Number(photo.id) || 0);
-  const stock = VINTAGE_FILM_STOCKS[id % VINTAGE_FILM_STOCKS.length];
+  const id = Math.abs(Number(photo && photo.id) || 0);
+  const exif = photo && photo.exif && typeof photo.exif === "object" ? photo.exif : null;
+  const model = exif && exif.model ? String(exif.model).trim() : "";
+  const iso = exif && exif.iso ? `ISO ${String(exif.iso).trim()}` : "";
+  const stock = model
+    ? (iso ? `${model} · ${iso}` : model).slice(0, 22).toUpperCase()
+    : (iso ? `LUMINA 35MM · ${iso}` : "LUMINA 35MM");
   const frame = String((id % 36) + 1).padStart(2, "0");
   return { stock, frame: `${frame}A` };
 }
@@ -741,26 +738,26 @@ function vintageDateStamp(photo) {
 function cardHtml(photo) {
   const isDeleted = photo.status === "deleted";
   const isVideo = photo.media_kind === "video";
-  const dims = photo.dimensions || {};
-  const tagsHtml = (photo.tags || []).map((t) => `<span class="tag">${escapeHtml(t)}</span>`).join("");
+  const visibleTags = Array.isArray(photo.tags) ? photo.tags.slice(0, 3) : [];
+  const tagsHtml = visibleTags.map((t) => `<span class="tag">${escapeHtml(t)}</span>`).join("");
   const rawBadge = rawBadgeHtml(photo, "card");
 
   // A photo that has only been indexed has no score yet. Printing "总分 -"
   // for it is noise, so the whole score row is dropped until there is
-  // something to show. The sub-scores keep their own rule: they appear only
-  // when the breakdown is actually meaningful.
+  // something to show. Breakdown dimensions live in the lightbox sidebar.
   const hasScore = photo.score !== null && photo.score !== undefined;
-  const scorePills = hasScore
-    ? `<div class="score-pills">
-            <span class="score-pill total">总分 ${scoreText(photo.score)}</span>
-            ${dimensionValues(dims, photo.score, isVideo)}
-          </div>`
-    : "";
-
   const dateStr = cardDateText(photo);
   const titleText = (photo.title || "").trim();
   const hasMetaRow = Boolean(photo.location || dateStr);
   const isHighScore = hasScore && Number(photo.score) >= 8.5;
+  const highScoreSeal = isHighScore ? '<span class="paper-highscore-seal" aria-hidden="true">佳作</span>' : "";
+
+  const scorePills = hasScore
+    ? `<div class="score-pills">
+            <span class="score-pill total">总分 ${scoreText(photo.score)}</span>
+            ${!titleText ? highScoreSeal : ""}
+          </div>`
+    : "";
 
   let deleteActions = "";
   if (isDeleted) {
@@ -780,21 +777,14 @@ function cardHtml(photo) {
     ? ""
     : `<button class="btn small reanalyze-btn" title="重新解读"><span class="btn-icon">${ICONS.refresh}</span></button>`;
 
-  // A video card is a strip of film, not a polaroid: dark stock, sprocket holes
-  // down both edges, and a play mark on the frame. It keeps the same box, the
-  // same entrance animation and the same hover lift, so the grid still reads as
-  // one collection - just a different material.
   const film = vintageFilmCode(photo);
   const quartzDate = vintageDateStamp(photo);
   return `
     <div class="polaroid-inner"${isHighScore ? ' data-high-score="1"' : ""}>
       <div class="polaroid-front">
         ${isVideo ? '<div class="film-strip" aria-hidden="true"></div>' : '<div class="tape" aria-hidden="true"></div>'}
-        ${isVideo ? "" : `<div class="vintage-film-header" aria-hidden="true"><span class="vintage-film-stock">${film.stock}</span><span class="vintage-sprockets"><i></i><i></i><i></i><i></i><i></i></span><span class="vintage-film-frame">▸ ${film.frame}</span></div>`}
-        <button class="favorite-btn ${photo.favorite ? "active" : ""}" title="${photo.favorite ? "取消珍藏" : "珍藏"}">${photo.favorite ? ICONS.heartFilled : ICONS.heart}</button>
-        ${rawBadge}
-        ${liveBadgeHtml(photo)}
-        <div class="polaroid-photo-frame"><img class="polaroid-photo" data-src="${thumbnailUrl(photo)}" alt="${escapeHtml(photo.filename)}" />${
+        ${isVideo ? "" : `<div class="vintage-film-header" aria-hidden="true"><span class="vintage-film-stock">${escapeHtml(film.stock)}</span><span class="vintage-sprockets"><i></i><i></i><i></i><i></i><i></i></span><span class="vintage-film-frame">▸ ${film.frame}</span></div>`}
+        <div class="polaroid-photo-frame"><label class="card-check" title="选择"><input type="checkbox"${state.selected.has(photo.id) ? " checked" : ""} /></label><button class="favorite-btn ${photo.favorite ? "active" : ""}" title="${photo.favorite ? "取消珍藏" : "珍藏"}">${photo.favorite ? ICONS.heartFilled : ICONS.heart}</button>${rawBadge}${liveBadgeHtml(photo)}<img class="polaroid-photo" data-src="${thumbnailUrl(photo)}" alt="${escapeHtml(photo.filename)}" />${
           isVideo ? `<span class="video-card-play" aria-hidden="true">${ICONS.play}</span>${videoDurationBadge(photo)}` : ""
         }${quartzDate && !isVideo ? `<span class="vintage-date-stamp" aria-hidden="true">${quartzDate}</span>` : ""}<div class="wall-overlay" aria-hidden="true"><span class="wall-title">${escapeHtml(titleText || photo.filename || "")}</span>${hasScore ? `<span class="wall-score">${scoreText(photo.score)}</span>` : ""}</div></div>
         ${isVideo ? "" : `<div class="vintage-film-footer" aria-hidden="true"><span>EXP ${film.frame.replace("A", "")}/36</span><span class="vintage-sprockets"><i></i><i></i><i></i><i></i><i></i></span><span>SAFETY FILM</span></div>`}
@@ -807,14 +797,11 @@ function cardHtml(photo) {
                 </div>`
               : ""
           }
-          ${titleText ? `<h3 class="photo-title">${escapeHtml(titleText)}</h3>` : ""}
+          ${titleText ? `<div class="card-title-row"><h3 class="photo-title">${escapeHtml(titleText)}</h3>${highScoreSeal}</div>` : ""}
           ${photo.reason ? `<div class="photo-comment"><span class="classic-icon" aria-hidden="true">${ICONS.quote}</span>${escapeHtml(photo.reason)}</div>` : ""}
           ${tagsHtml ? `<div class="back-tags">${tagsHtml}</div>` : ""}
           ${scorePills}
           <div class="card-actions">
-            <label class="card-check" title="选择">
-              <input type="checkbox"${state.selected.has(photo.id) ? " checked" : ""} />
-            </label>
             <span class="card-btn-group">
               ${reanalyzeAction}
               ${deleteActions}
@@ -845,14 +832,15 @@ function memoryPolaroidHtml(photo, options = {}) {
         .join("")}</div>`
     : "";
   const hasScore = photo.score !== null && photo.score !== undefined;
-  const score = hasScore
-    ? `<span class="score-pill total">总分 ${Number(photo.score).toFixed(1)}</span>`
-    : "";
   const dateStr = cardDateText(photo);
   const titleText = (photo.title || "").trim();
   const comment = (photo.reason || "").trim();
   const hasMetaRow = Boolean(photo.location || dateStr);
   const isHighScore = hasScore && Number(photo.score) >= 8.5;
+  const highScoreSeal = isHighScore ? '<span class="paper-highscore-seal" aria-hidden="true">佳作</span>' : "";
+  const score = hasScore
+    ? `<span class="score-pill total">总分 ${Number(photo.score).toFixed(1)}</span>${!titleText ? highScoreSeal : ""}`
+    : "";
   const film = vintageFilmCode(photo);
   const quartzDate = vintageDateStamp(photo);
   return `
@@ -861,7 +849,7 @@ function memoryPolaroidHtml(photo, options = {}) {
       <div class="polaroid-inner"${isHighScore ? ' data-high-score="1"' : ""}>
         <div class="polaroid-front">
           ${isVideo ? '<div class="film-strip" aria-hidden="true"></div>' : '<div class="tape" aria-hidden="true"></div>'}
-          ${isVideo ? "" : `<div class="vintage-film-header" aria-hidden="true"><span class="vintage-film-stock">${film.stock}</span><span class="vintage-sprockets"><i></i><i></i><i></i><i></i><i></i></span><span class="vintage-film-frame">▸ ${film.frame}</span></div>`}
+          ${isVideo ? "" : `<div class="vintage-film-header" aria-hidden="true"><span class="vintage-film-stock">${escapeHtml(film.stock)}</span><span class="vintage-sprockets"><i></i><i></i><i></i><i></i><i></i></span><span class="vintage-film-frame">▸ ${film.frame}</span></div>`}
           <div class="polaroid-photo-frame">
             <img class="polaroid-photo" data-src="${thumbnailUrl(photo)}"
                  alt="${escapeHtml(photo.filename || "")}" loading="lazy" decoding="async" />
@@ -877,7 +865,7 @@ function memoryPolaroidHtml(photo, options = {}) {
                   </div>`
                 : ""
             }
-            ${titleText ? `<h3 class="photo-title">${escapeHtml(titleText)}</h3>` : ""}
+            ${titleText ? `<div class="card-title-row"><h3 class="photo-title">${escapeHtml(titleText)}</h3>${highScoreSeal}</div>` : ""}
             ${comment ? `<div class="photo-comment"><span class="classic-icon" aria-hidden="true">${ICONS.quote}</span>${escapeHtml(comment)}</div>` : ""}
             ${tagsHtml}
             ${score ? `<div class="card-actions card-actions-readonly"><div class="score-pills">${score}</div></div>` : ""}
