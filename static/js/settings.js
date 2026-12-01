@@ -192,6 +192,80 @@ function customPromptMenuOpen() {
   return Boolean(menu && !menu.classList.contains("hidden") && !menu.classList.contains("closing"));
 }
 
+function onCustomPromptViewportScroll(e) {
+  const menu = $("customPromptMenu");
+  if (e && e.target && menu && (e.target === menu || menu.contains(e.target))) return;
+  closeCustomPromptMenu(true);
+}
+
+function onCustomPromptViewportResize() {
+  closeCustomPromptMenu(true);
+}
+
+function detachCustomPromptPortal() {
+  window.removeEventListener("scroll", onCustomPromptViewportScroll, true);
+  window.removeEventListener("resize", onCustomPromptViewportResize);
+  const menu = $("customPromptMenu");
+  const wrap = $("promptCustomMenuWrap");
+  if (!menu) return;
+  menu.style.position = "";
+  menu.style.top = "";
+  menu.style.bottom = "";
+  menu.style.left = "";
+  menu.style.right = "";
+  menu.style.maxHeight = "";
+  menu.style.transformOrigin = "";
+  menu.style.zIndex = "";
+  if (wrap && menu.parentNode !== wrap) {
+    wrap.appendChild(menu);
+  }
+}
+
+function positionCustomPromptMenu() {
+  const menu = $("customPromptMenu");
+  const trigger = $("customPromptBtn");
+  const wrap = $("promptCustomMenuWrap");
+  if (!menu || !trigger) return;
+  const dialog = wrap && wrap.closest(".modal");
+  if (menu.parentNode !== document.body) {
+    document.body.appendChild(menu);
+  }
+  const rect = trigger.getBoundingClientRect();
+  const vw = window.innerWidth || document.documentElement.clientWidth || 1024;
+  const vh = window.innerHeight || document.documentElement.clientHeight || 768;
+  const margin = 10;
+  const gap = 6;
+  const menuWidth = Math.max(menu.offsetWidth || 240, 240);
+  const left = Math.max(margin, Math.min(rect.right - menuWidth, vw - menuWidth - margin));
+
+  menu.style.position = "fixed";
+  menu.style.left = `${Math.round(left)}px`;
+  menu.style.right = "auto";
+  menu.style.maxHeight = "260px";
+
+  const naturalHeight = Math.min(260, menu.scrollHeight + 12 || 200);
+  const spaceBelow = vh - rect.bottom - margin;
+  const spaceAbove = rect.top - margin;
+  const openUp = spaceBelow < naturalHeight && spaceAbove > spaceBelow;
+
+  if (openUp) {
+    menu.style.top = "auto";
+    menu.style.bottom = `${Math.round(vh - rect.top + gap)}px`;
+    menu.style.maxHeight = `${Math.min(260, Math.max(110, Math.floor(spaceAbove - gap)))}px`;
+  } else {
+    menu.style.bottom = "auto";
+    menu.style.top = `${Math.round(rect.bottom + gap)}px`;
+    menu.style.maxHeight = `${Math.min(260, Math.max(110, Math.floor(spaceBelow - gap)))}px`;
+  }
+
+  const originX = Math.max(16, Math.min(menuWidth - 16, Math.round(rect.left + rect.width / 2 - left)));
+  menu.style.transformOrigin = openUp ? `${originX}px bottom` : `${originX}px top`;
+  menu.style.zIndex = String((dialog && dialog._luminaLayer ? dialog._luminaLayer : 1600) + 20);
+
+  window.addEventListener("scroll", onCustomPromptViewportScroll, true);
+  window.addEventListener("resize", onCustomPromptViewportResize);
+}
+
 function openCustomPromptMenu() {
   if (customPromptCloseTimer) {
     clearTimeout(customPromptCloseTimer);
@@ -202,14 +276,21 @@ function openCustomPromptMenu() {
   const trigger = $("customPromptBtn");
   if (!menu) return;
   menu.classList.remove("closing", "hidden");
+  positionCustomPromptMenu();
   if (trigger) trigger.setAttribute("aria-expanded", "true");
 }
 
 function closeCustomPromptMenu(immediate = false) {
+  window.removeEventListener("scroll", onCustomPromptViewportScroll, true);
+  window.removeEventListener("resize", onCustomPromptViewportResize);
   const menu = $("customPromptMenu");
   const trigger = $("customPromptBtn");
   if (trigger) trigger.setAttribute("aria-expanded", "false");
-  if (!menu || menu.classList.contains("hidden")) return;
+  if (!menu) return;
+  if (menu.classList.contains("hidden")) {
+    detachCustomPromptPortal();
+    return;
+  }
   if (customPromptCloseTimer) {
     clearTimeout(customPromptCloseTimer);
     customPromptCloseTimer = null;
@@ -217,6 +298,7 @@ function closeCustomPromptMenu(immediate = false) {
   if (immediate || (typeof prefersReducedMotion === "function" && prefersReducedMotion())) {
     menu.classList.remove("closing");
     menu.classList.add("hidden");
+    detachCustomPromptPortal();
     return;
   }
   menu.classList.add("closing");
@@ -224,6 +306,7 @@ function closeCustomPromptMenu(immediate = false) {
     customPromptCloseTimer = null;
     menu.classList.remove("closing");
     menu.classList.add("hidden");
+    detachCustomPromptPortal();
   }, 140);
 }
 

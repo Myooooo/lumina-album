@@ -404,8 +404,12 @@ function updateSelectionBar() {
   const moreBtn = $("selectionMoreBtn");
   if (moreMenu) {
     if (count <= 0) {
-      moreMenu.classList.add("hidden");
-      if (moreBtn) moreBtn.setAttribute("aria-expanded", "false");
+      if (typeof window.closeSelectionMoreMenu === "function") {
+        window.closeSelectionMoreMenu(true);
+      } else {
+        moreMenu.classList.add("hidden");
+        if (moreBtn) moreBtn.setAttribute("aria-expanded", "false");
+      }
     }
     if (moreWrap) {
       const hasMoreItems = [...moreMenu.children].some((btn) => !btn.classList.contains("hidden"));

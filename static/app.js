@@ -202,9 +202,63 @@ function init() {
   const selectionMoreMenu = $("selectionMoreMenu");
   const selectionMoreWrap = $("selectionMoreWrap");
   let selectionMoreCloseTimer = null;
+  const onSelectionMoreScroll = (e) => {
+    if (e && e.target && selectionMoreMenu && (e.target === selectionMoreMenu || selectionMoreMenu.contains(e.target))) return;
+    closeSelectionMore(true);
+  };
+  const onSelectionMoreResize = () => {
+    closeSelectionMore(true);
+  };
+  const detachSelectionMorePortal = () => {
+    window.removeEventListener("scroll", onSelectionMoreScroll, true);
+    window.removeEventListener("resize", onSelectionMoreResize);
+    if (!selectionMoreMenu) return;
+    selectionMoreMenu.style.position = "";
+    selectionMoreMenu.style.top = "";
+    selectionMoreMenu.style.bottom = "";
+    selectionMoreMenu.style.left = "";
+    selectionMoreMenu.style.right = "";
+    selectionMoreMenu.style.transformOrigin = "";
+    selectionMoreMenu.style.zIndex = "";
+    if (selectionMoreWrap && selectionMoreMenu.parentNode !== selectionMoreWrap) {
+      selectionMoreWrap.appendChild(selectionMoreMenu);
+    }
+  };
+  const positionSelectionMoreMenu = () => {
+    if (!selectionMoreBtn || !selectionMoreMenu) return;
+    if (selectionMoreMenu.parentNode !== document.body) {
+      document.body.appendChild(selectionMoreMenu);
+    }
+    const rect = selectionMoreBtn.getBoundingClientRect();
+    const vw = window.innerWidth || document.documentElement.clientWidth || 1024;
+    const vh = window.innerHeight || document.documentElement.clientHeight || 768;
+    const margin = 10;
+    const gap = 10;
+    const menuWidth = Math.max(selectionMoreMenu.offsetWidth || 176, 176);
+    const left = Math.max(margin, Math.min(rect.right - menuWidth, vw - menuWidth - margin));
+
+    selectionMoreMenu.style.position = "fixed";
+    selectionMoreMenu.style.top = "auto";
+    selectionMoreMenu.style.bottom = `${Math.round(vh - rect.top + gap)}px`;
+    selectionMoreMenu.style.left = `${Math.round(left)}px`;
+    selectionMoreMenu.style.right = "auto";
+    selectionMoreMenu.style.zIndex = "1600";
+
+    const originX = Math.max(16, Math.min(menuWidth - 16, Math.round(rect.left + rect.width / 2 - left)));
+    selectionMoreMenu.style.transformOrigin = `${originX}px bottom`;
+
+    window.addEventListener("scroll", onSelectionMoreScroll, true);
+    window.addEventListener("resize", onSelectionMoreResize);
+  };
   const closeSelectionMore = (immediate = false) => {
+    window.removeEventListener("scroll", onSelectionMoreScroll, true);
+    window.removeEventListener("resize", onSelectionMoreResize);
     if (selectionMoreBtn) selectionMoreBtn.setAttribute("aria-expanded", "false");
-    if (!selectionMoreMenu || selectionMoreMenu.classList.contains("hidden")) return;
+    if (!selectionMoreMenu) return;
+    if (selectionMoreMenu.classList.contains("hidden")) {
+      detachSelectionMorePortal();
+      return;
+    }
     if (selectionMoreCloseTimer) {
       clearTimeout(selectionMoreCloseTimer);
       selectionMoreCloseTimer = null;
@@ -212,6 +266,7 @@ function init() {
     if (immediate || (typeof prefersReducedMotion === "function" && prefersReducedMotion())) {
       selectionMoreMenu.classList.remove("closing");
       selectionMoreMenu.classList.add("hidden");
+      detachSelectionMorePortal();
       return;
     }
     selectionMoreMenu.classList.add("closing");
@@ -219,8 +274,10 @@ function init() {
       selectionMoreCloseTimer = null;
       selectionMoreMenu.classList.remove("closing");
       selectionMoreMenu.classList.add("hidden");
+      detachSelectionMorePortal();
     }, 150);
   };
+  window.closeSelectionMoreMenu = closeSelectionMore;
   if (selectionMoreBtn && selectionMoreMenu) {
     selectionMoreBtn.addEventListener("click", (e) => {
       e.stopPropagation();
@@ -231,6 +288,7 @@ function init() {
           selectionMoreCloseTimer = null;
         }
         selectionMoreMenu.classList.remove("closing", "hidden");
+        positionSelectionMoreMenu();
         selectionMoreBtn.setAttribute("aria-expanded", "true");
       } else {
         closeSelectionMore();
@@ -240,7 +298,13 @@ function init() {
       closeSelectionMore();
     });
     document.addEventListener("click", (e) => {
-      if (selectionMoreWrap && !selectionMoreWrap.contains(e.target)) closeSelectionMore();
+      if (
+        selectionMoreWrap &&
+        !selectionMoreWrap.contains(e.target) &&
+        !selectionMoreMenu.contains(e.target)
+      ) {
+        closeSelectionMore();
+      }
     });
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape") closeSelectionMore();
@@ -541,7 +605,10 @@ function init() {
   });
   document.addEventListener("click", (e) => {
     const wrap = $("promptCustomMenuWrap");
-    if (wrap && !wrap.contains(e.target)) closeCustomPromptMenu();
+    const menu = $("customPromptMenu");
+    if (wrap && !wrap.contains(e.target) && (!menu || !menu.contains(e.target))) {
+      closeCustomPromptMenu();
+    }
   });
 
   document.querySelectorAll("[data-close]").forEach((btn) => {

@@ -2427,6 +2427,19 @@ section("people & pets (人物与宠物)");
           })(),
         true
       );
+      check(
+        "Classic Liquid Glass polish: body-portaled menus for real backdrop blur, zero blue accents, neutral slider/switch tracks, and 3D glass bevels on danger/close controls",
+        !/#0071e3|#0066cc|rgba\(0,\s*113,\s*227/.test(designCss) &&
+          /function detachThemeMenuPortal\(/.test(src) &&
+          /function detachCustomPromptPortal\(/.test(src) &&
+          /detachSelectionMorePortal/.test(src) &&
+          /body\[data-theme="classic"\] \.btn\.danger[\s\S]{0,600}inset 0 1px 0/.test(designCss) &&
+          /body\[data-theme="classic"\] \.modal-close\s*\{[\s\S]{0,420}inset 0 1px 0/.test(designCss) &&
+          /body\[data-theme="classic"\] \.prompt-custom-menu-panel/.test(designCss) &&
+          /body\[data-theme="classic"\] \.form-grid input\.volume-range/.test(designCss) &&
+          /body\[data-theme="classic"\] \.checkbox-row input\[type="checkbox"\]:checked/.test(designCss),
+        true
+      );
     }
   }
 }
