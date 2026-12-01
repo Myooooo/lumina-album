@@ -770,27 +770,26 @@ body[data-density="compact"] .polaroid-card .card-actions {
   min-height: 0;
 }
 
-/* Bottom-left checkbox stays discoverable at rest and highlights during selection */
+/* Bottom-left checkbox stays visible on touch devices, and hides at rest on pointer-fine desktops */
 .polaroid-card .card-actions .card-check {
-  opacity: 0.62;
-  transition: opacity var(--dur-fast) var(--ease-out),
-              transform var(--dur-press) var(--ease-out);
-}
-
-.polaroid-card:hover .card-actions .card-check,
-.polaroid-card:focus-within .card-actions .card-check,
-.polaroid-card .card-actions .card-check:has(input:checked),
-body.has-selection .polaroid-card .card-actions .card-check {
   opacity: 1;
+  transition: opacity var(--dur-fast) var(--ease-out),
+              transform var(--dur-fast) var(--ease-out);
 }
 
 @media (hover: hover) and (pointer: fine) {
+  .polaroid-card .card-actions .card-check,
   .polaroid-card .card-btn-group {
     opacity: 0;
     transform: translateY(2px);
     transition: opacity var(--dur-fast) var(--ease-out),
                 transform var(--dur-fast) var(--ease-out);
   }
+  .polaroid-card:hover .card-actions .card-check,
+  .polaroid-card:focus-within .card-actions .card-check,
+  .polaroid-card .card-actions .card-check:has(input:checked),
+  body.has-selection .polaroid-card .card-actions .card-check,
+  .polaroid-card:has(.restore-btn) .card-actions .card-check,
   .polaroid-card:hover .card-btn-group,
   .polaroid-card:focus-within .card-btn-group,
   .polaroid-card:has(.restore-btn) .card-btn-group {
