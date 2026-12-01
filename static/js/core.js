@@ -1034,6 +1034,9 @@ function applyTheme(theme, options = {}) {
 
   const commit = () => {
     state.theme = next;
+    if (document.documentElement) {
+      document.documentElement.dataset.theme = next;
+    }
     if (document.body) {
       document.body.dataset.theme = next;
     }

@@ -2391,7 +2391,38 @@ section("people & pets (人物与宠物)");
           /body\[data-theme="classic"\] \.photo-comment[\s\S]{0,160}text-align:\s*center;/.test(designCss) &&
           /body\[data-theme="classic"\] \.back-tags[\s\S]{0,160}justify-content:\s*center;/.test(designCss) &&
           /body\[data-theme="classic"\] \.score-pills[\s\S]{0,160}justify-content:\s*center;/.test(designCss) &&
-          /backdrop-filter:\s*blur\(28px\) saturate\(190%\)/.test(designCss),
+          /backdrop-filter:\s*blur\((28|30)px\) saturate\((190|195|210)%\)/.test(designCss),
+        true
+      );
+      check(
+        "Authentic Liquid Glass controls, Classic/Vintage root scrollbars & streamlined multi-select dock",
+        /documentElement\.dataset\.theme\s*=\s*next/.test(src) &&
+          /html\[data-theme="classic"\]::-webkit-scrollbar/.test(designCss) &&
+          /html\[data-theme="vintage"\]::-webkit-scrollbar-thumb/.test(designCss) &&
+          /body\[data-theme="classic"\] \.view-ink[\s\S]{0,260}rgba\(255, 255, 255, 0\.72\)/.test(designCss) &&
+          /body\[data-theme="classic"\] \.selection-bar \.btn\.danger/.test(designCss) &&
+          (() => {
+            const reanalyze = indexHtml.indexOf('id="reanalyzeSelectedBtn"');
+            const trash = indexHtml.indexOf('id="deleteSelectedBtn"');
+            const moreWrap = indexHtml.indexOf('id="selectionMoreWrap"');
+            const moreMenu = indexHtml.indexOf('id="selectionMoreMenu"');
+            const compare = indexHtml.indexOf('id="compareSelectedBtn"');
+            const exportBtn = indexHtml.indexOf('id="exportSelectedBtn"');
+            const assignPlace = indexHtml.indexOf('id="assignPlaceSelectedBtn"');
+            const exportOrig = indexHtml.indexOf('id="exportOriginalsSelectedBtn"');
+            const permDel = indexHtml.indexOf('id="permanentDeleteSelectedBtn"');
+            return (
+              reanalyze > 0 &&
+              trash > reanalyze &&
+              moreWrap > trash &&
+              moreMenu > moreWrap &&
+              compare > moreMenu &&
+              exportBtn > moreMenu &&
+              assignPlace > moreMenu &&
+              exportOrig > moreMenu &&
+              permDel > moreMenu
+            );
+          })(),
         true
       );
     }
