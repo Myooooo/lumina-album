@@ -2395,11 +2395,13 @@ section("people & pets (人物与宠物)");
         true
       );
       check(
-        "Authentic Liquid Glass controls, Classic/Vintage root scrollbars & streamlined multi-select dock",
+        "Apple HIG Classic overhaul: semantic ink, unified 999px capsules, single-layer frosted chrome, Classic/Vintage root scrollbars & streamlined multi-select dock",
         /documentElement\.dataset\.theme\s*=\s*next/.test(src) &&
+          /body\[data-theme="classic"\]\s*\{[\s\S]*--text:\s*#1d1d1f;/.test(designCss) &&
+          /body\[data-theme="classic"\] \.topbar\s*\{[\s\S]{0,220}rgba\(247, 248, 250, 0\.8\)[\s\S]{0,120}blur\(28px\) saturate\(180%\)/.test(designCss) &&
+          /body\[data-theme="classic"\] \.btn,[\s\S]{0,360}\.btn\.icon-only,[\s\S]{0,220}\.stats-smart-album-btn[\s\S]{0,420}border-radius:\s*999px;/.test(designCss) &&
           /html\[data-theme="classic"\]::-webkit-scrollbar/.test(designCss) &&
           /html\[data-theme="vintage"\]::-webkit-scrollbar-thumb/.test(designCss) &&
-          /body\[data-theme="classic"\] \.view-ink[\s\S]{0,260}rgba\(255, 255, 255, 0\.72\)/.test(designCss) &&
           /body\[data-theme="classic"\] \.selection-bar \.btn\.danger/.test(designCss) &&
           (() => {
             const reanalyze = indexHtml.indexOf('id="reanalyzeSelectedBtn"');
