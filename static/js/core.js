@@ -1097,6 +1097,9 @@ function applyTheme(theme, options = {}) {
       if (typeof syncPeopleKindSwitch === "function") {
         syncPeopleKindSwitch();
       }
+      if (typeof moveDensityInk === "function") {
+        moveDensityInk();
+      }
       if (typeof syncFootprintsModeButtons === "function") {
         syncFootprintsModeButtons();
       }
@@ -1165,6 +1168,43 @@ const DENSITY_META = {
   wall: { label: "纯图墙" },
 };
 
+let densitySwitchTimer = null;
+let densityReducedTimer = null;
+
+function moveDensityInk() {
+  const switcher = $("densitySwitcher");
+  const ink = $("densityInk");
+  if (!switcher || !ink) return;
+  const activeBtn = switcher.querySelector(".density-btn.active");
+  if (!activeBtn || !activeBtn.offsetWidth) {
+    ink.style.opacity = "0";
+    switcher.classList.remove("has-ink");
+    return;
+  }
+  switcher.classList.add("has-ink");
+  ink.style.opacity = "1";
+  ink.style.width = `${activeBtn.offsetWidth}px`;
+  ink.style.transform = `translateX(${activeBtn.offsetLeft}px)`;
+}
+
+function visibleDensityFlipCards() {
+  const vh = window.innerHeight || document.documentElement.clientHeight || 900;
+  const result = [];
+  const grids = document.querySelectorAll(".gallery, .memory-strip, .footprint-photos");
+  for (const grid of grids) {
+    if (!grid || grid.offsetParent === null) continue;
+    const cards = grid.querySelectorAll(".polaroid-card:not(.is-culled)");
+    for (const card of cards) {
+      const rect = card.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) continue;
+      if (rect.bottom < -80 || rect.top > vh + 80) continue;
+      result.push({ card, rect });
+      if (result.length >= 48) return result;
+    }
+  }
+  return result;
+}
+
 function applyDensity(density, options = {}) {
   const { persist = true, notify = false, animate = false } = options;
   const next = DENSITY_META[density] ? density : "comfortable";
@@ -1180,19 +1220,80 @@ function applyDensity(density, options = {}) {
       btn.classList.toggle("active", active);
       btn.setAttribute("aria-checked", active ? "true" : "false");
     });
+    moveDensityInk();
   };
 
-  if (
-    animate &&
-    changed &&
-    state.photos.length < 80 &&
-    !prefersReducedMotion() &&
-    typeof document.startViewTransition === "function"
-  ) {
-    try {
-      document.startViewTransition(commit);
-    } catch (e) {
+  if (animate && changed && document.body) {
+    if (prefersReducedMotion()) {
+      if (densityReducedTimer) clearTimeout(densityReducedTimer);
       commit();
+      document.body.classList.remove("is-density-reduced-fade");
+      void document.body.offsetWidth;
+      document.body.classList.add("is-density-reduced-fade");
+      densityReducedTimer = setTimeout(() => {
+        densityReducedTimer = null;
+        if (document.body) document.body.classList.remove("is-density-reduced-fade");
+      }, 170);
+    } else {
+      const before = visibleDensityFlipCards();
+      const firstRects = new Map();
+      for (const { card, rect } of before) {
+        firstRects.set(card, rect);
+        if (card._densityFlipAnim) {
+          card._densityFlipAnim.cancel();
+          card._densityFlipAnim = null;
+        }
+      }
+
+      if (densitySwitchTimer) clearTimeout(densitySwitchTimer);
+      commit();
+      document.body.classList.remove("is-density-switching");
+      void document.body.offsetWidth;
+      document.body.classList.add("is-density-switching");
+      densitySwitchTimer = setTimeout(() => {
+        densitySwitchTimer = null;
+        if (document.body) document.body.classList.remove("is-density-switching");
+      }, 260);
+
+      const after = visibleDensityFlipCards();
+      for (const { card, rect: last } of after) {
+        if (typeof card.animate !== "function") continue;
+        const rot = window.getComputedStyle(card).getPropertyValue("--rot").trim() || "0deg";
+        if (firstRects.has(card)) {
+          const first = firstRects.get(card);
+          const firstCx = first.left + first.width / 2;
+          const firstCy = first.top + first.height / 2;
+          const lastCx = last.left + last.width / 2;
+          const lastCy = last.top + last.height / 2;
+          const dx = firstCx - lastCx;
+          const dy = firstCy - lastCy;
+          const s = last.width > 0 ? Math.max(0.75, Math.min(1.32, first.width / last.width)) : 1;
+          if (Math.abs(dx) < 1 && Math.abs(dy) < 1 && Math.abs(s - 1) < 0.01) continue;
+          const anim = card.animate(
+            [
+              { transform: `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0) scale(${s.toFixed(3)}) rotate(${rot})` },
+              { transform: `translate3d(0, 0, 0) scale(1) rotate(${rot})` },
+            ],
+            { duration: 280, easing: "cubic-bezier(0.32, 0.72, 0, 1)" }
+          );
+          card._densityFlipAnim = anim;
+          anim.onfinish = anim.oncancel = () => {
+            if (card._densityFlipAnim === anim) card._densityFlipAnim = null;
+          };
+        } else {
+          const anim = card.animate(
+            [
+              { opacity: 0, transform: `scale(0.96) rotate(${rot})` },
+              { opacity: 1, transform: `scale(1) rotate(${rot})` },
+            ],
+            { duration: 240, easing: "cubic-bezier(0.23, 1, 0.32, 1)" }
+          );
+          card._densityFlipAnim = anim;
+          anim.onfinish = anim.oncancel = () => {
+            if (card._densityFlipAnim === anim) card._densityFlipAnim = null;
+          };
+        }
+      }
     }
   } else {
     commit();
@@ -1219,6 +1320,10 @@ function initDensity() {
     if (DENSITY_META[cached]) initial = cached;
   } catch (e) {}
   applyDensity(initial, { persist: false, animate: false });
+  if (typeof requestAnimationFrame === "function") {
+    requestAnimationFrame(() => moveDensityInk());
+  }
+  window.addEventListener("resize", moveDensityInk);
   const switcher = $("densitySwitcher");
   if (switcher) {
     switcher.addEventListener("click", (e) => {

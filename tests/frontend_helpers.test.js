@@ -2378,6 +2378,22 @@ section("people & pets (人物与宠物)");
           !/:\s*[^;]*\bease-in\b(?!-out)/.test(featCss),
         true
       );
+      check(
+        "Video card clean frame, animated density view transitions & Classic centered Liquid Glass cards",
+        !/video-card-play/.test(src) &&
+          !/\.video-card-play/.test(baseCss) &&
+          /videoDurationBadge\(photo\)/.test(src) &&
+          /id="densityInk"/.test(indexHtml) &&
+          /function moveDensityInk\(/.test(src) &&
+          /_densityFlipAnim/.test(src) &&
+          /\.density-ink\s*\{/.test(designCss) &&
+          /body\[data-theme="classic"\] \.photo-title[\s\S]{0,160}text-align:\s*center;/.test(designCss) &&
+          /body\[data-theme="classic"\] \.photo-comment[\s\S]{0,160}text-align:\s*center;/.test(designCss) &&
+          /body\[data-theme="classic"\] \.back-tags[\s\S]{0,160}justify-content:\s*center;/.test(designCss) &&
+          /body\[data-theme="classic"\] \.score-pills[\s\S]{0,160}justify-content:\s*center;/.test(designCss) &&
+          /backdrop-filter:\s*blur\(28px\) saturate\(190%\)/.test(designCss),
+        true
+      );
     }
   }
 }
