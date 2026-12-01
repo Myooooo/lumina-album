@@ -483,11 +483,14 @@ body[data-theme="vintage"] .people-silent-badge {
 .topbar {
   padding: 8px var(--page-pad-x);
   box-shadow: none;
+  transition: box-shadow var(--dur-ui) var(--ease-out),
+              background-color var(--dur-ui) var(--ease-out);
 }
 
 .topbar .view-switcher-row {
   min-height: 40px;
   margin-bottom: 0;
+  transition: none;
 }
 
 body.is-scrolled .topbar,
@@ -624,74 +627,48 @@ body[data-theme="vintage"] .stat.active {
   }
 }
 
-/* ---------- 4. Decluttered Photo Cards & Progressive Disclosure ---------- */
-/* Checkbox moves to top-left of .polaroid-photo-frame; badges move to bottom-left */
-.polaroid-photo-frame > .card-check {
-  position: absolute;
-  top: 10px;
-  left: 10px;
-  z-index: 9;
-  width: 26px;
-  height: 26px;
-  padding: 0;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 7px;
-  background: rgba(255, 255, 255, 0.92);
-  border: 1px solid rgba(21, 23, 28, 0.14);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.16);
-  opacity: 0;
-  transition: opacity var(--dur-fast) var(--ease-out),
-              transform var(--dur-press) var(--ease-out);
-}
-
-body[data-theme="paper"] .polaroid-photo-frame > .card-check {
-  border-radius: 3px;
-  background: rgba(255, 253, 248, 0.94);
-  border-color: var(--border-strong);
-}
-
-body[data-theme="vintage"] .polaroid-photo-frame > .card-check {
-  border-radius: 2px;
-  background: rgba(17, 16, 15, 0.88);
-  border-color: rgba(235, 146, 52, 0.42);
-}
-
-.polaroid-card:hover .polaroid-photo-frame > .card-check,
-.polaroid-card:focus-within .polaroid-photo-frame > .card-check,
-.polaroid-photo-frame > .card-check:has(input:checked),
-body.has-selection .polaroid-photo-frame > .card-check {
-  opacity: 1;
-}
-
-/* Bottom-left placement for RAW & Live badges so top-left checkbox stays unobstructed */
-.polaroid-photo-frame > .raw-badge-card,
-body[data-theme="vintage"] .polaroid-photo-frame > .raw-badge-card {
-  top: auto;
-  bottom: 10px;
-  left: 10px;
-}
-
-.polaroid-photo-frame > .live-badge,
-body[data-theme="vintage"] .polaroid-photo-frame > .live-badge {
-  top: auto;
-  bottom: 10px;
-  left: 10px;
-}
-
-.polaroid-photo-frame > .raw-badge-card + .live-badge,
-body[data-theme="vintage"] .polaroid-photo-frame > .raw-badge-card + .live-badge {
-  top: auto;
-  bottom: 40px;
-  left: 10px;
-}
-
-.polaroid-photo-frame > .favorite-btn,
-body[data-theme="paper"] .polaroid-photo-frame > .favorite-btn,
-body[data-theme="vintage"] .polaroid-photo-frame > .favorite-btn {
+/* ---------- 4. Photo Frame Overlays & Bottom-Left Checkbox / Footer Spacing ---------- */
+/* Explicit (0,5,1) specificity guarantees identical overlay anchoring inside
+   .polaroid-photo-frame across Paper, Classic, Vintage and video cards. */
+body[data-theme="paper"] .polaroid-card:not(.is-video) .polaroid-photo-frame > .favorite-btn,
+body[data-theme="classic"] .polaroid-card:not(.is-video) .polaroid-photo-frame > .favorite-btn,
+body[data-theme="vintage"] .polaroid-card:not(.is-video) .polaroid-photo-frame > .favorite-btn,
+.polaroid-card.is-video .polaroid-photo-frame > .favorite-btn {
   top: 10px;
   right: 10px;
+  transition: opacity var(--dur-fast) var(--ease-out),
+              transform var(--dur-press) var(--ease-out),
+              background-color var(--dur-fast) var(--ease-out),
+              border-color var(--dur-fast) var(--ease-out),
+              color var(--dur-fast) var(--ease-out),
+              box-shadow var(--dur-fast) var(--ease-out);
+}
+
+body[data-theme="paper"] .polaroid-card:not(.is-video) .polaroid-photo-frame > .raw-badge-card,
+body[data-theme="classic"] .polaroid-card:not(.is-video) .polaroid-photo-frame > .raw-badge-card,
+body[data-theme="vintage"] .polaroid-card:not(.is-video) .polaroid-photo-frame > .raw-badge-card,
+.polaroid-card.is-video .polaroid-photo-frame > .raw-badge-card {
+  top: 10px;
+  bottom: auto;
+  left: 10px;
+}
+
+body[data-theme="paper"] .polaroid-card:not(.is-video) .polaroid-photo-frame > .live-badge,
+body[data-theme="classic"] .polaroid-card:not(.is-video) .polaroid-photo-frame > .live-badge,
+body[data-theme="vintage"] .polaroid-card:not(.is-video) .polaroid-photo-frame > .live-badge,
+.polaroid-card.is-video .polaroid-photo-frame > .live-badge {
+  top: 10px;
+  bottom: auto;
+  left: 10px;
+}
+
+body[data-theme="paper"] .polaroid-card:not(.is-video) .polaroid-photo-frame > .raw-badge-card + .live-badge,
+body[data-theme="classic"] .polaroid-card:not(.is-video) .polaroid-photo-frame > .raw-badge-card + .live-badge,
+body[data-theme="vintage"] .polaroid-card:not(.is-video) .polaroid-photo-frame > .raw-badge-card + .live-badge,
+.polaroid-card.is-video .polaroid-photo-frame > .raw-badge-card + .live-badge {
+  top: 40px;
+  bottom: auto;
+  left: 10px;
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -706,7 +683,6 @@ body[data-theme="vintage"] .polaroid-photo-frame > .favorite-btn {
 }
 
 @media (hover: none) {
-  .polaroid-photo-frame > .card-check,
   .polaroid-photo-frame > .favorite-btn {
     opacity: 1;
   }
@@ -749,33 +725,113 @@ body[data-theme="paper"] .polaroid-card:not(.is-video) .polaroid-inner[data-high
   display: none;
 }
 
-/* Quiet card footer: progressive disclosure of per-card actions */
+/* Balanced card footer row: bottom-left checkbox + bottom-right action group */
 .polaroid-card .card-actions {
-  margin-top: 6px;
-  padding-top: 0;
-  border-top: none;
-  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 12px;
+  padding-top: 10px;
+  min-height: 30px;
+}
+
+body[data-theme="classic"] .polaroid-card .card-actions {
+  margin-top: 12px;
+  padding: 10px 4px 0;
+  border-top: 1px solid rgba(21, 23, 28, 0.08);
+}
+
+body[data-theme="classic"] .polaroid-card.is-video .card-actions {
+  border-top-color: rgba(255, 255, 255, 0.12) !important;
+}
+
+body[data-theme="paper"] .polaroid-card .card-actions {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px dashed #d5cab5;
+}
+
+body[data-theme="vintage"] .polaroid-card .card-actions {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+body[data-density="compact"] .polaroid-card .card-actions {
+  margin-top: 10px;
+  padding-top: 8px;
 }
 
 .polaroid-card .card-actions-readonly {
-  margin-top: 6px;
+  margin-top: 8px;
+  padding-top: 0;
+  border-top: none !important;
+  min-height: 0;
+}
+
+/* Bottom-left checkbox stays discoverable at rest and highlights during selection */
+.polaroid-card .card-actions .card-check {
+  opacity: 0.62;
+  transition: opacity var(--dur-fast) var(--ease-out),
+              transform var(--dur-press) var(--ease-out);
+}
+
+.polaroid-card:hover .card-actions .card-check,
+.polaroid-card:focus-within .card-actions .card-check,
+.polaroid-card .card-actions .card-check:has(input:checked),
+body.has-selection .polaroid-card .card-actions .card-check {
+  opacity: 1;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .polaroid-card .card-btn-group {
     opacity: 0;
-    transition: opacity var(--dur-fast) var(--ease-out);
+    transform: translateY(2px);
+    transition: opacity var(--dur-fast) var(--ease-out),
+                transform var(--dur-fast) var(--ease-out);
   }
   .polaroid-card:hover .card-btn-group,
   .polaroid-card:focus-within .card-btn-group,
   .polaroid-card:has(.restore-btn) .card-btn-group {
     opacity: 1;
+    transform: translateY(0);
   }
 }
 
-/* Clean Wall mode: hide polaroid-body outright while .card-check stays on frame */
-body[data-density="wall"] .polaroid-body {
-  display: none !important;
+/* Pure Photo Wall mode: anchor checkbox bottom-left inside frame, away from top-left Live/RAW badges */
+body[data-density="wall"] .polaroid-card .card-actions {
+  position: absolute;
+  top: auto;
+  bottom: 8px;
+  left: 8px;
+  z-index: 9;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: none !important;
+  min-height: 0;
+  opacity: 0;
+  transition: opacity var(--dur-fast) var(--ease-out);
+}
+
+body[data-density="wall"] .polaroid-card:hover .card-actions,
+body[data-density="wall"] .polaroid-card:focus-within .card-actions,
+body[data-density="wall"] .polaroid-card .card-actions:has(input:checked),
+body.has-selection[data-density="wall"] .polaroid-card .card-actions {
+  opacity: 1;
+}
+
+body[data-density="wall"] .polaroid-card .card-actions .card-check {
+  opacity: 1;
+}
+
+body[data-density="wall"] .wall-overlay {
+  padding-left: 40px;
+}
+
+body[data-theme="classic"][data-density="wall"] .polaroid-card.is-video .polaroid-inner {
+  padding: 3px;
+  border-radius: 10px;
 }
 
 /* ---------- 5. Per-Theme Card Craft Polish ---------- */
@@ -1108,10 +1164,92 @@ body[data-theme="classic"] .dup-group {
   border-radius: 16px;
 }
 
+/* ==========================================================================
+   Motion & Frame-Budget Polish (Composite-First, Crisp Curves)
+   ========================================================================== */
+
+/* Weighted entrance: slight vertical rise + scale settle */
+@keyframes cardPop {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98) rotate(0deg);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1) rotate(var(--rot));
+  }
+}
+
+/* Pure opacity crossfade during theme switching (zero full-screen blur jank) */
+@keyframes themeFadeOut {
+  from { opacity: 1; }
+  to   { opacity: 0; }
+}
+
+@keyframes themeFadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+/* Calibrated per-theme card hover & image glide */
+.polaroid-card {
+  transition: transform 220ms var(--ease-out);
+}
+
+body[data-theme="paper"] .polaroid-photo {
+  transition: opacity var(--dur-panel) var(--ease-out),
+              transform 260ms var(--ease-out),
+              filter 180ms var(--ease-out);
+}
+
+body[data-theme="vintage"] .polaroid-card:not(.is-video) .polaroid-photo {
+  transition: opacity var(--dur-panel) var(--ease-out),
+              transform 220ms var(--ease-out),
+              filter 180ms var(--ease-out);
+}
+
+body[data-theme="classic"] .polaroid-photo {
+  transition: opacity var(--dur-panel) var(--ease-out),
+              transform 260ms var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .stat:hover {
+    transform: none;
+  }
+  body[data-theme="classic"] .polaroid-card:hover {
+    transform: translateY(-3px);
+  }
+  body[data-theme="classic"] .polaroid-card:hover .polaroid-photo {
+    transform: scale(1.025);
+  }
+  body[data-theme="paper"] .polaroid-card:hover {
+    transform: rotate(0deg) translateY(-4px);
+  }
+  body[data-theme="paper"] .polaroid-card:hover .polaroid-photo {
+    transform: scale(1.02);
+  }
+  body[data-theme="vintage"] .polaroid-card {
+    transition-duration: 160ms;
+  }
+  body[data-theme="vintage"] .polaroid-card:hover {
+    transform: translateY(-2px);
+  }
+  body[data-theme="vintage"] .polaroid-card:not(.is-video):hover .polaroid-photo {
+    transform: scale(1.02);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .selection-more-menu,
   .stats-month-bar,
-  .preview-file-details summary::after {
+  .preview-file-details summary::after,
+  .polaroid-card,
+  .polaroid-photo,
+  .polaroid-card .card-btn-group,
+  .polaroid-card .card-actions .card-check,
+  .polaroid-photo-frame > .favorite-btn,
+  .topbar {
     animation: none !important;
     transition: none !important;
   }

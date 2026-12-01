@@ -2335,6 +2335,15 @@ section("people & pets (人物与宠物)");
         /\.selection-more-menu\s*\{/.test(designCss),
       true
     );
+    check(
+      "Refinement pass: bottom-left card-check inside card-actions, Vintage favorite-btn top-right alignment, Classic footer spacing & blur-free theme crossfade",
+      /<div class="card-actions">\s*<label class="card-check"/.test(src) &&
+        !/<div class="polaroid-photo-frame"><label class="card-check"/.test(src) &&
+        /body\[data-theme="vintage"\] \.polaroid-card:not\(\.is-video\) \.polaroid-photo-frame > \.favorite-btn[\s\S]{0,160}top:\s*10px;\s*right:\s*10px;/.test(designCss) &&
+        /body\[data-theme="classic"\] \.polaroid-card \.card-actions[\s\S]{0,120}padding:\s*10px 4px 0;/.test(designCss) &&
+        /@keyframes themeFadeOut\s*\{\s*from\s*\{\s*opacity:\s*1;\s*\}/.test(designCss),
+      true
+    );
   }
 }
 

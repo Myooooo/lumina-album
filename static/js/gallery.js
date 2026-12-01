@@ -784,7 +784,7 @@ function cardHtml(photo) {
       <div class="polaroid-front">
         ${isVideo ? '<div class="film-strip" aria-hidden="true"></div>' : '<div class="tape" aria-hidden="true"></div>'}
         ${isVideo ? "" : `<div class="vintage-film-header" aria-hidden="true"><span class="vintage-film-stock">${escapeHtml(film.stock)}</span><span class="vintage-sprockets"><i></i><i></i><i></i><i></i><i></i></span><span class="vintage-film-frame">▸ ${film.frame}</span></div>`}
-        <div class="polaroid-photo-frame"><label class="card-check" title="选择"><input type="checkbox"${state.selected.has(photo.id) ? " checked" : ""} /></label><button class="favorite-btn ${photo.favorite ? "active" : ""}" title="${photo.favorite ? "取消珍藏" : "珍藏"}">${photo.favorite ? ICONS.heartFilled : ICONS.heart}</button>${rawBadge}${liveBadgeHtml(photo)}<img class="polaroid-photo" data-src="${thumbnailUrl(photo)}" alt="${escapeHtml(photo.filename)}" />${
+        <div class="polaroid-photo-frame"><button class="favorite-btn ${photo.favorite ? "active" : ""}" title="${photo.favorite ? "取消珍藏" : "珍藏"}">${photo.favorite ? ICONS.heartFilled : ICONS.heart}</button>${rawBadge}${liveBadgeHtml(photo)}<img class="polaroid-photo" data-src="${thumbnailUrl(photo)}" alt="${escapeHtml(photo.filename)}" />${
           isVideo ? `<span class="video-card-play" aria-hidden="true">${ICONS.play}</span>${videoDurationBadge(photo)}` : ""
         }${quartzDate && !isVideo ? `<span class="vintage-date-stamp" aria-hidden="true">${quartzDate}</span>` : ""}<div class="wall-overlay" aria-hidden="true"><span class="wall-title">${escapeHtml(titleText || photo.filename || "")}</span>${hasScore ? `<span class="wall-score">${scoreText(photo.score)}</span>` : ""}</div></div>
         ${isVideo ? "" : `<div class="vintage-film-footer" aria-hidden="true"><span>EXP ${film.frame.replace("A", "")}/36</span><span class="vintage-sprockets"><i></i><i></i><i></i><i></i><i></i></span><span>SAFETY FILM</span></div>`}
@@ -802,6 +802,9 @@ function cardHtml(photo) {
           ${tagsHtml ? `<div class="back-tags">${tagsHtml}</div>` : ""}
           ${scorePills}
           <div class="card-actions">
+            <label class="card-check" title="选择">
+              <input type="checkbox"${state.selected.has(photo.id) ? " checked" : ""} />
+            </label>
             <span class="card-btn-group">
               ${reanalyzeAction}
               ${deleteActions}
