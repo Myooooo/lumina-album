@@ -16,6 +16,7 @@ function applyFsTransform(smooth = false) {
 let fsLoadToken = 0;
 let fsIdleTimer = null;
 let fsInfoVisible = false;
+let fsInfoCloseTimer = null;
 
 function clearFsIdleTimer() {
   if (fsIdleTimer) {
@@ -44,8 +45,23 @@ function paintFullscreenInfo(photo) {
   const infoBtn = $("fsInfoBtn");
   if (infoBtn) infoBtn.classList.toggle("active", fsInfoVisible);
   if (!overlay) return;
+  if (fsInfoCloseTimer) {
+    clearTimeout(fsInfoCloseTimer);
+    fsInfoCloseTimer = null;
+  }
   if (!fsInfoVisible || !photo) {
-    overlay.classList.add("hidden");
+    if (overlay.classList.contains("hidden")) return;
+    if (prefersReducedMotion()) {
+      overlay.classList.remove("closing");
+      overlay.classList.add("hidden");
+      return;
+    }
+    overlay.classList.add("closing");
+    fsInfoCloseTimer = setTimeout(() => {
+      fsInfoCloseTimer = null;
+      overlay.classList.remove("closing");
+      overlay.classList.add("hidden");
+    }, 140);
     return;
   }
   const exif = photo.exif || {};
@@ -72,7 +88,7 @@ function paintFullscreenInfo(photo) {
     ${sub ? `<div class="fs-info-sub">${escapeHtml(sub)}</div>` : ""}
     ${parts.length ? `<div class="fs-info-specs">${parts.join("")}</div>` : ""}
   `;
-  overlay.classList.remove("hidden");
+  overlay.classList.remove("closing", "hidden");
 }
 
 function toggleFullscreenInfo() {
@@ -1005,6 +1021,86 @@ function previewPeopleHtml(photo) {
 }
 
 /**
+ * Wire interruptible WAAPI height + opacity disclosure onto ``.preview-file-details``.
+ * Reads live presentation values on interruption so rapid clicks reverse smoothly.
+ */
+function bindPreviewFileDetails(detailsEl) {
+  if (!detailsEl) return;
+  const summary = detailsEl.querySelector("summary");
+  const body = detailsEl.querySelector(".preview-file-details-body");
+  if (!summary || !body) return;
+
+  summary.addEventListener("click", (e) => {
+    if (e.target && e.target.closest("a, button")) return;
+    if (prefersReducedMotion() || typeof body.animate !== "function") return;
+    e.preventDefault();
+
+    const currentlyClosing = detailsEl._disclosureState === "closing";
+    const currentlyOpening = detailsEl._disclosureState === "opening";
+    const shouldClose = currentlyOpening || (detailsEl.open && !currentlyClosing);
+
+    const computed = window.getComputedStyle(body);
+    const currentHeight = detailsEl.open ? body.getBoundingClientRect().height : 0;
+    const currentOpacity = detailsEl.open ? (parseFloat(computed.opacity) || 0) : 0;
+    let currentY = -4;
+    if (detailsEl.open) {
+      if (computed.transform && computed.transform !== "none" && typeof DOMMatrix === "function") {
+        currentY = new DOMMatrix(computed.transform).m42;
+      } else {
+        currentY = 0;
+      }
+    }
+
+    if (detailsEl._disclosureAnim) {
+      detailsEl._disclosureAnim.cancel();
+      detailsEl._disclosureAnim = null;
+    }
+
+    if (shouldClose) {
+      detailsEl.classList.add("is-closing");
+      detailsEl._disclosureState = "closing";
+      body.style.overflow = "hidden";
+      const anim = body.animate(
+        [
+          { height: `${currentHeight}px`, opacity: currentOpacity, transform: `translateY(${currentY.toFixed(2)}px)` },
+          { height: "0px", opacity: 0, transform: "translateY(-4px)" },
+        ],
+        { duration: 170, easing: "cubic-bezier(0.23, 1, 0.32, 1)" }
+      );
+      detailsEl._disclosureAnim = anim;
+      anim.onfinish = () => {
+        if (detailsEl._disclosureAnim !== anim) return;
+        detailsEl.open = false;
+        detailsEl.classList.remove("is-closing");
+        body.style.overflow = "";
+        detailsEl._disclosureAnim = null;
+        detailsEl._disclosureState = null;
+      };
+    } else {
+      detailsEl.classList.remove("is-closing");
+      detailsEl.open = true;
+      detailsEl._disclosureState = "opening";
+      const targetHeight = body.scrollHeight;
+      body.style.overflow = "hidden";
+      const anim = body.animate(
+        [
+          { height: `${currentHeight}px`, opacity: currentOpacity, transform: `translateY(${currentY.toFixed(2)}px)` },
+          { height: `${targetHeight}px`, opacity: 1, transform: "translateY(0)" },
+        ],
+        { duration: 220, easing: "cubic-bezier(0.23, 1, 0.32, 1)" }
+      );
+      detailsEl._disclosureAnim = anim;
+      anim.onfinish = () => {
+        if (detailsEl._disclosureAnim !== anim) return;
+        body.style.overflow = "";
+        detailsEl._disclosureAnim = null;
+        detailsEl._disclosureState = null;
+      };
+    }
+  });
+}
+
+/**
  * Update and Render Lightbox Preview Details with Rich Iconography
  */
 function updatePreview(options = {}) {
@@ -1159,7 +1255,17 @@ function updatePreview(options = {}) {
     photo.location ? (typeof formatShortLocation === "function" ? formatShortLocation(photo.location) : photo.location) : "",
   ].filter(Boolean);
 
-  $("previewInfo").innerHTML = `
+  const infoEl = $("previewInfo");
+  const prevDetails = infoEl ? infoEl.querySelector(".preview-file-details") : null;
+  const keepDetailsOpen = Boolean(
+    options.skipImage &&
+    prevDetails &&
+    prevDetails.open &&
+    !prevDetails.classList.contains("is-closing") &&
+    prevDetails.dataset.photoId === String(id)
+  );
+
+  infoEl.innerHTML = `
     <div class="preview-header-block">
       <div class="preview-header-top">
         <h3>${escapeHtml(photo.title || photo.filename)}</h3>
@@ -1200,37 +1306,39 @@ function updatePreview(options = {}) {
       </div>
     ` : ""}
 
-    <details class="preview-file-details">
+    <details class="preview-file-details" data-photo-id="${id}"${keepDetailsOpen ? " open" : ""}>
       <summary>文件与路径详情</summary>
-      <div class="meta-list-block">
-        ${captureTime ? `
-          <div class="meta-item-row" title="拍摄时间">
-            ${ICONS.calendar}
-            <div class="meta-content">${escapeHtml(captureTime)}</div>
+      <div class="preview-file-details-body">
+        <div class="meta-list-block">
+          ${captureTime ? `
+            <div class="meta-item-row" title="拍摄时间">
+              ${ICONS.calendar}
+              <div class="meta-content">${escapeHtml(captureTime)}</div>
+            </div>
+          ` : ""}
+          ${photo.location ? `
+            <div class="meta-item-row" title="拍摄地点">
+              ${ICONS.pin}
+              <div class="meta-content">${escapeHtml(photo.location)}</div>
+            </div>
+          ` : ""}
+          ${isVideo ? "" : `
+          <div class="meta-item-row" title="尺寸分辨率">
+            ${ICONS.imageSize}
+            <div class="meta-content">${photo.width ? photo.width + " × " + photo.height : "-"}</div>
           </div>
-        ` : ""}
-        ${photo.location ? `
-          <div class="meta-item-row" title="拍摄地点">
-            ${ICONS.pin}
-            <div class="meta-content">${escapeHtml(photo.location)}</div>
+          `}
+          <div class="meta-item-row" title="文件大小">
+            ${ICONS.fileSize}
+            <div class="meta-content">${fileSizeText(photo)}</div>
           </div>
-        ` : ""}
-        ${isVideo ? "" : `
-        <div class="meta-item-row" title="尺寸分辨率">
-          ${ICONS.imageSize}
-          <div class="meta-content">${photo.width ? photo.width + " × " + photo.height : "-"}</div>
+          ${videoDetailRows(photo)}
+          <div class="meta-item-row" title="物理路径">
+            ${ICONS.path}
+            <div class="meta-content">${pathActionHtml(photo.path, "原图", photo.id)}</div>
+          </div>
+          ${rawDetailRow(photo)}
         </div>
-        `}
-        <div class="meta-item-row" title="文件大小">
-          ${ICONS.fileSize}
-          <div class="meta-content">${fileSizeText(photo)}</div>
-        </div>
-        ${videoDetailRows(photo)}
-        <div class="meta-item-row" title="物理路径">
-          ${ICONS.path}
-          <div class="meta-content">${pathActionHtml(photo.path, "原图", photo.id)}</div>
-        </div>
-        ${rawDetailRow(photo)}
       </div>
     </details>
 
@@ -1242,6 +1350,7 @@ function updatePreview(options = {}) {
     ` : ""}
   `;
 
+  bindPreviewFileDetails(infoEl.querySelector(".preview-file-details"));
   renderPreviewFaceBoxes(photo.faces || []);
   renderPreviewFilmstrip(order, frameIdx);
   const fsModal = $("fullscreenModal");

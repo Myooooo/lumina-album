@@ -309,7 +309,7 @@ svg {
 .folder-history-toggle svg {
   width: 16px;
   height: 16px;
-  transition: transform .24s cubic-bezier(.4, 0, .2, 1);
+  transition: transform var(--dur-ui) var(--ease-out);
 }
 
 .folder-history-toggle:hover { background: var(--primary-light); color: var(--primary-dark); }
@@ -2022,7 +2022,7 @@ select {
   letter-spacing: .5px;
   pointer-events: none;
   backdrop-filter: blur(4px);
-  animation: fadeSlideIn .2s ease;
+  animation: fadeSlideIn .2s var(--ease-out);
 }
 
 .preview-body img {
@@ -2847,7 +2847,7 @@ select {
   display: block;
   height: 100%;
   border-radius: 99px;
-  transition: width 360ms var(--ease-out);
+  transition: width var(--dur-ui) var(--ease-out);
 }
 
 .dimension-value {
@@ -3557,8 +3557,8 @@ select {
   border-radius: calc(var(--radius-md) - 4px);
   background: var(--panel-solid);
   box-shadow: 0 2px 8px rgba(50, 34, 18, 0.09), inset 0 1px 0 rgba(255, 255, 255, 0.9);
-  transition: transform .28s cubic-bezier(.25, 1.05, .36, 1),
-              width .28s cubic-bezier(.25, 1.05, .36, 1);
+  transition: transform 260ms var(--ease-spring),
+              width 260ms var(--ease-spring);
   pointer-events: none;
   opacity: 0;
 }
@@ -4606,8 +4606,8 @@ select {
               inset 0 1px 0 rgba(255, 255, 255, 0.94);
   pointer-events: none;
   opacity: 0;
-  transition: transform .28s cubic-bezier(.25, 1.05, .36, 1),
-              width .28s cubic-bezier(.25, 1.05, .36, 1),
+  transition: transform 260ms var(--ease-spring),
+              width 260ms var(--ease-spring),
               opacity .2s var(--ease-out);
 }
 

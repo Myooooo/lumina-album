@@ -395,8 +395,10 @@ body[data-theme="vintage"] .stats-month-bar {
   transition: transform var(--dur-press) var(--ease-out);
 }
 
-.duplicates-similarity input[type="range"]::-webkit-slider-thumb:hover {
-  transform: scale(1.12);
+@media (hover: hover) and (pointer: fine) {
+  .duplicates-similarity input[type="range"]::-webkit-slider-thumb:hover {
+    transform: scale(1.12);
+  }
 }
 
 .duplicates-similarity input[type="range"]::-moz-range-thumb {

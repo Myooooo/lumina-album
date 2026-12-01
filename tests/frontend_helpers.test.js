@@ -2344,6 +2344,41 @@ section("people & pets (人物与宠物)");
         /@keyframes themeFadeOut\s*\{\s*from\s*\{\s*opacity:\s*1;\s*\}/.test(designCss),
       true
     );
+    {
+      const featCss = fs.readFileSync(
+        path.join(__dirname, "..", "static", "css", "features.css"),
+        "utf8"
+      );
+      check(
+        "Apple/Motion audit: strong easing tokens, interruptible file details disclosure & symmetric exits",
+        /--ease-out:\s*cubic-bezier\(0\.23,\s*1,\s*0\.32,\s*1\);/.test(designCss) &&
+          /--ease-in-out:\s*cubic-bezier\(0\.77,\s*0,\s*0\.175,\s*1\);/.test(designCss) &&
+          /preview-file-details-body/.test(src) &&
+          /function bindPreviewFileDetails\(/.test(src) &&
+          /keepDetailsOpen/.test(src) &&
+          /\.selection-more-menu\.closing/.test(designCss) &&
+          /\.prompt-custom-menu-panel\.closing/.test(designCss) &&
+          /\.footprints-map-drawer\.closing/.test(designCss) &&
+          /\.fs-info-overlay\.closing/.test(designCss) &&
+          /selectionMoreCloseTimer/.test(src) &&
+          /customPromptCloseTimer/.test(src) &&
+          /drawerCloseTimer/.test(src) &&
+          /fsInfoCloseTimer/.test(src),
+        true
+      );
+      check(
+        "Apple/Motion audit: interruptible toasts with pause, origin-aware select menus, touch hover guards & reduced transparency",
+        /\.toast\.is-visible/.test(designCss) &&
+          /visibilitychange/.test(src) &&
+          /mouseenter/.test(src) &&
+          /transformOrigin\s*=/.test(src) &&
+          /@media \(hover: none\)/.test(designCss) &&
+          /@media \(prefers-reduced-transparency: reduce\)/.test(designCss) &&
+          !/:\s*[^;]*\bease-in\b(?!-out)/.test(designCss) &&
+          !/:\s*[^;]*\bease-in\b(?!-out)/.test(featCss),
+        true
+      );
+    }
   }
 }
 

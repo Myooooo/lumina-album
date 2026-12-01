@@ -298,6 +298,9 @@ window.LuminaUI = (() => {
         menu.style.maxHeight = `${Math.min(240, Math.max(110, Math.floor(spaceBelow - gap)))}px`;
       }
 
+      const originX = Math.max(12, Math.min(width - 12, Math.round(rect.left + rect.width / 2 - left)));
+      menu.style.transformOrigin = openUp ? `${originX}px bottom` : `${originX}px top`;
+
       const dialog = wrapper.closest(".modal");
       if (dialog && dialog._luminaLayer) {
         menu.style.zIndex = String(dialog._luminaLayer + 20);
@@ -358,6 +361,7 @@ window.LuminaUI = (() => {
       menu.style.right = "";
       menu.style.width = "";
       menu.style.maxHeight = "";
+      menu.style.transformOrigin = "";
       menu.style.zIndex = "";
       if (menu.parentNode !== wrapper) {
         wrapper.appendChild(menu);
@@ -462,12 +466,45 @@ window.LuminaUI = (() => {
     text.textContent = String(message ?? "");
     el.appendChild(text);
 
+    const duration =
+      Number(options && options.duration) ||
+      (options && options.action ? 6000 : 3600);
+    let remaining = duration;
+    let timerId = null;
+    let startedAt = 0;
+    let hovered = false;
+    let focused = false;
     let dismissed = false;
+
+    const pauseTimer = () => {
+      if (!timerId) return;
+      clearTimeout(timerId);
+      timerId = null;
+      remaining = Math.max(0, remaining - (Date.now() - startedAt));
+    };
+
+    const startTimer = () => {
+      if (dismissed || timerId || hovered || focused) return;
+      if (typeof document !== "undefined" && document.hidden) return;
+      startedAt = Date.now();
+      timerId = setTimeout(dismiss, remaining);
+    };
+
+    const onVisibility = () => {
+      if (typeof document !== "undefined" && document.hidden) pauseTimer();
+      else startTimer();
+    };
+
     const dismiss = () => {
       if (dismissed) return;
       dismissed = true;
+      pauseTimer();
+      if (typeof document !== "undefined") {
+        document.removeEventListener("visibilitychange", onVisibility);
+      }
+      el.classList.remove("is-visible");
       el.classList.add("removing");
-      setTimeout(() => el.remove(), 180);
+      setTimeout(() => el.remove(), prefersReducedMotion() ? 20 : 170);
     };
 
     if (options && options.action && typeof options.action.onClick === "function") {
@@ -482,11 +519,37 @@ window.LuminaUI = (() => {
       el.appendChild(btn);
     }
 
+    el.addEventListener("mouseenter", () => {
+      hovered = true;
+      pauseTimer();
+    });
+    el.addEventListener("mouseleave", () => {
+      hovered = false;
+      startTimer();
+    });
+    el.addEventListener("focusin", () => {
+      focused = true;
+      pauseTimer();
+    });
+    el.addEventListener("focusout", (e) => {
+      if (e.relatedTarget && el.contains(e.relatedTarget)) return;
+      focused = false;
+      startTimer();
+    });
+    if (typeof document !== "undefined") {
+      document.addEventListener("visibilitychange", onVisibility);
+    }
+
     container.appendChild(el);
-    const duration =
-      Number(options && options.duration) ||
-      (options && options.action ? 6000 : 3600);
-    setTimeout(dismiss, duration);
+    if (prefersReducedMotion() || typeof requestAnimationFrame !== "function") {
+      el.classList.add("is-visible");
+    } else {
+      void el.offsetWidth;
+      requestAnimationFrame(() => {
+        if (!dismissed) el.classList.add("is-visible");
+      });
+    }
+    startTimer();
   }
 
   function showLoading(text) {

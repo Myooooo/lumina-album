@@ -4,6 +4,13 @@
             WCAG AA Contrast & GPU Layering Hygiene
    ========================================================================== */
 
+:root {
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-soft: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-spring: cubic-bezier(0.28, 1.05, 0.38, 1);
+}
+
 /* ---------- 1. 4-Step Typography Consolidation & Tabular Numerals ---------- */
 .page-view h2,
 .modal-content h2,
@@ -982,6 +989,13 @@ body[data-theme="vintage"] .preview-file-details {
   font-weight: 600;
   color: var(--muted);
   user-select: none;
+  transform-origin: left center;
+  transition: color var(--dur-fast) var(--ease-out),
+              transform var(--dur-press) var(--ease-out);
+}
+
+.preview-file-details summary:active {
+  transform: scale(0.985);
 }
 
 .preview-file-details summary::-webkit-details-marker {
@@ -991,16 +1005,23 @@ body[data-theme="vintage"] .preview-file-details {
 .preview-file-details summary::after {
   content: "▸";
   font-size: 11px;
-  transition: transform var(--dur-fast) var(--ease-out);
+  transition: transform var(--dur-ui) var(--ease-out);
 }
 
-.preview-file-details[open] summary {
-  margin-bottom: 8px;
+.preview-file-details[open]:not(.is-closing) summary {
   color: var(--text);
 }
 
-.preview-file-details[open] summary::after {
+.preview-file-details[open]:not(.is-closing) summary::after {
   transform: rotate(90deg);
+}
+
+.preview-file-details-body {
+  overflow: hidden;
+}
+
+.preview-file-details-body > .meta-list-block {
+  padding-top: 8px;
 }
 
 /* Balanced left/right lightbox actions */
@@ -1044,6 +1065,11 @@ body[data-theme="vintage"] .preview-file-details {
   gap: 4px;
   transform-origin: bottom right;
   animation: dropdownUpIn var(--dur-fast) var(--ease-out);
+}
+
+.selection-more-menu.closing {
+  animation: dropdownUpOut var(--dur-exit) var(--ease-out) both;
+  pointer-events: none;
 }
 
 .selection-more-menu .btn {
@@ -1116,10 +1142,12 @@ body[data-theme="vintage"] .custom-select-option.is-focused {
   transition: opacity var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
 }
 
-.stats-month-col:hover .stats-month-bar {
-  opacity: 0.85;
-  transform: scaleY(1.04);
-  transform-origin: bottom;
+@media (hover: hover) and (pointer: fine) {
+  .stats-month-col:hover .stats-month-bar {
+    opacity: 0.85;
+    transform: scaleY(1.04);
+    transform-origin: bottom;
+  }
 }
 
 @media (max-width: 640px) {
@@ -1190,6 +1218,79 @@ body[data-theme="classic"] .dup-group {
   to   { opacity: 1; }
 }
 
+/* Paired exits & origin-aware disclosure for menus, drawers, HUD, filter chips */
+.prompt-custom-menu-panel.closing {
+  animation: dropdownOut 140ms var(--ease-out) both;
+  pointer-events: none;
+}
+
+@keyframes fpDrawerOut {
+  from { opacity: 1; transform: translateY(0) scale(1); }
+  to   { opacity: 0; transform: translateY(10px) scale(0.985); }
+}
+
+.footprints-map-drawer:not(.hidden) {
+  animation: fpDrawerIn var(--dur-panel) var(--ease-soft) both;
+}
+
+.footprints-map-drawer.closing {
+  animation: fpDrawerOut var(--dur-exit) var(--ease-out) both;
+  pointer-events: none;
+}
+
+.fs-info-overlay.closing {
+  animation: fpDrawerOut 140ms var(--ease-out) both;
+  pointer-events: none;
+}
+
+@keyframes filterChipIn {
+  from { opacity: 0; transform: scale(0.95); }
+  to   { opacity: 1; transform: scale(1); }
+}
+
+.filter-chip {
+  animation: filterChipIn 160ms var(--ease-out) both;
+}
+
+@media (max-width: 900px) {
+  .filters.is-expanded > .filter-group {
+    animation: fadeSlideIn 180ms var(--ease-out) both;
+  }
+}
+
+/* Interruptible transition-based toasts (Sonner-style timer pause + smooth exit) */
+.toast {
+  animation: none;
+  opacity: 0;
+  transform: translateX(16px) scale(0.975);
+  transition: opacity 220ms var(--ease-out),
+              transform 260ms var(--ease-soft);
+}
+
+.toast.is-visible {
+  opacity: 1;
+  transform: translateX(0) scale(1);
+}
+
+.toast.removing {
+  animation: none;
+  opacity: 0;
+  transform: translateX(14px) scale(0.975);
+  transition: opacity var(--dur-exit) var(--ease-out),
+              transform var(--dur-exit) var(--ease-out);
+  pointer-events: none;
+}
+
+.toast-action {
+  transition: transform var(--dur-press) var(--ease-out),
+              background-color var(--dur-fast) var(--ease-out),
+              color var(--dur-fast) var(--ease-out);
+}
+
+.toast-action:active {
+  transform: scale(0.96);
+}
+
 /* Calibrated per-theme card hover & image glide */
 .polaroid-card {
   transition: transform 220ms var(--ease-out);
@@ -1239,17 +1340,149 @@ body[data-theme="classic"] .polaroid-photo {
   }
 }
 
+/* Tactile instant pointer-down press feedback across interactive controls */
+.custom-select-trigger {
+  transition: border-color var(--dur-fast) var(--ease-out),
+              background-color var(--dur-fast) var(--ease-out),
+              box-shadow var(--dur-fast) var(--ease-out),
+              transform var(--dur-press) var(--ease-out);
+}
+
+.theme-menu-item {
+  transition: background-color var(--dur-press) var(--ease-out),
+              color var(--dur-press) var(--ease-out),
+              transform var(--dur-press) var(--ease-out);
+}
+
+.fp-drawer-thumb,
+.preview-person-main {
+  transition: transform var(--dur-press) var(--ease-out);
+}
+
+.smart-album-row {
+  transition: border-color var(--dur-fast) var(--ease-out),
+              background-color var(--dur-fast) var(--ease-out),
+              transform var(--dur-press) var(--ease-out);
+}
+
+.view-tab:active,
+.settings-tab:active,
+.stat:active,
+.density-btn:active,
+.custom-select-trigger:active,
+.theme-menu-item:active,
+.filmstrip-thumb:active,
+.fp-drawer-thumb:active,
+.preview-person-main:active,
+.tag-filter-btn:active,
+.stats-smart-album-btn:active {
+  transform: scale(0.97);
+}
+
+.custom-select-option:active,
+.folder-history-item:active,
+.smart-album-row:active {
+  transform: scale(0.985);
+}
+
+/* Neutralize decorative hover transforms on touch devices so taps never stick */
+@media (hover: none) {
+  .favorite-btn:hover,
+  .path-open-btn:hover,
+  .modal-close:hover,
+  .modal-close:hover svg,
+  .preview-live-btn:hover,
+  .fs-viewer-close:hover,
+  .fs-viewer-close:hover svg,
+  .filmstrip-thumb:hover,
+  .cover-pick-btn:hover,
+  .polaroid-card:hover .live-badge,
+  .tag-filter-btn:hover {
+    transform: none;
+  }
+  .back-to-top:hover .btn-icon {
+    transform: translateY(1px);
+  }
+  .back-to-top:hover .back-to-top-ring {
+    opacity: 0;
+    transform: scale(0.88);
+  }
+  .polaroid-card.is-video:hover .video-card-play {
+    transform: translate(-50%, -50%);
+  }
+}
+
+/* Accessible reduced motion: drop slides/springs/rotations while keeping gentle fades */
 @media (prefers-reduced-motion: reduce) {
-  .selection-more-menu,
-  .stats-month-bar,
-  .preview-file-details summary::after,
   .polaroid-card,
   .polaroid-photo,
+  .topbar,
+  .preview-file-details summary,
+  .view-tab,
+  .settings-tab,
+  .stat,
+  .density-btn,
+  .custom-select-trigger,
+  .theme-menu-item,
+  .filmstrip-thumb,
+  .fp-drawer-thumb,
+  .preview-person-main,
+  .tag-filter-btn,
+  .smart-album-row {
+    transform: none !important;
+    transition: opacity 150ms ease, background-color 150ms ease, border-color 150ms ease, color 150ms ease !important;
+  }
+  .preview-file-details summary::after {
+    transition: none !important;
+  }
+  .selection-more-menu,
+  .prompt-custom-menu-panel,
+  .footprints-map-drawer,
+  .fs-info-overlay,
+  .filter-chip,
+  .filters.is-expanded > .filter-group {
+    animation: none !important;
+    transform: none !important;
+    transition: opacity 150ms ease !important;
+  }
+  .toast,
+  .toast.is-visible,
+  .toast.removing,
   .polaroid-card .card-btn-group,
   .polaroid-card .card-actions .card-check,
   .polaroid-photo-frame > .favorite-btn,
-  .topbar {
+  .preview-file-details-body {
     animation: none !important;
-    transition: none !important;
+    transform: none !important;
+    transition: opacity 150ms ease !important;
+  }
+  .stats-month-bar {
+    transform: none !important;
+    transition: opacity 150ms ease !important;
+  }
+}
+
+/* Reduced transparency accessibility: frost-free opaque surfaces with crisp separation */
+@media (prefers-reduced-transparency: reduce) {
+  .topbar,
+  .album-sticky-bar,
+  .modal-content,
+  .preview-content,
+  .theme-menu,
+  .folder-history,
+  .custom-select-menu,
+  .toast,
+  .footprints-map-drawer,
+  .back-to-top {
+    background: var(--panel-solid) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+  .selection-bar,
+  .selection-more-menu,
+  .fs-info-overlay {
+    background: #1c1916 !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
   }
 }

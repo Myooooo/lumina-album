@@ -201,16 +201,40 @@ function init() {
   const selectionMoreBtn = $("selectionMoreBtn");
   const selectionMoreMenu = $("selectionMoreMenu");
   const selectionMoreWrap = $("selectionMoreWrap");
-  const closeSelectionMore = () => {
-    if (selectionMoreMenu) selectionMoreMenu.classList.add("hidden");
+  let selectionMoreCloseTimer = null;
+  const closeSelectionMore = (immediate = false) => {
     if (selectionMoreBtn) selectionMoreBtn.setAttribute("aria-expanded", "false");
+    if (!selectionMoreMenu || selectionMoreMenu.classList.contains("hidden")) return;
+    if (selectionMoreCloseTimer) {
+      clearTimeout(selectionMoreCloseTimer);
+      selectionMoreCloseTimer = null;
+    }
+    if (immediate || (typeof prefersReducedMotion === "function" && prefersReducedMotion())) {
+      selectionMoreMenu.classList.remove("closing");
+      selectionMoreMenu.classList.add("hidden");
+      return;
+    }
+    selectionMoreMenu.classList.add("closing");
+    selectionMoreCloseTimer = setTimeout(() => {
+      selectionMoreCloseTimer = null;
+      selectionMoreMenu.classList.remove("closing");
+      selectionMoreMenu.classList.add("hidden");
+    }, 150);
   };
   if (selectionMoreBtn && selectionMoreMenu) {
     selectionMoreBtn.addEventListener("click", (e) => {
       e.stopPropagation();
-      const willOpen = selectionMoreMenu.classList.contains("hidden");
-      selectionMoreMenu.classList.toggle("hidden", !willOpen);
-      selectionMoreBtn.setAttribute("aria-expanded", willOpen ? "true" : "false");
+      const willOpen = selectionMoreMenu.classList.contains("hidden") || selectionMoreMenu.classList.contains("closing");
+      if (willOpen) {
+        if (selectionMoreCloseTimer) {
+          clearTimeout(selectionMoreCloseTimer);
+          selectionMoreCloseTimer = null;
+        }
+        selectionMoreMenu.classList.remove("closing", "hidden");
+        selectionMoreBtn.setAttribute("aria-expanded", "true");
+      } else {
+        closeSelectionMore();
+      }
     });
     selectionMoreMenu.addEventListener("click", () => {
       closeSelectionMore();

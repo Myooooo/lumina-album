@@ -30,6 +30,7 @@ const fpMapState = {
   tileLoadedCount: 0,
   tileFailedCount: 0,
   activeDrawerKey: null,
+  drawerCloseTimer: null,
   resizeObserver: null,
   animToken: 0,
 };
@@ -804,12 +805,27 @@ function fpMapDraw() {
   drawTripRouteOverlay();
 }
 
-function closeFootprintsMapDrawer() {
+function closeFootprintsMapDrawer(immediate = false) {
   fpMapState.activeDrawerKey = null;
   const drawer = $("footprintsMapDrawer");
-  if (drawer) {
-    drawer.classList.add("hidden");
-    drawer.innerHTML = "";
+  if (drawer && !drawer.classList.contains("hidden")) {
+    if (fpMapState.drawerCloseTimer) {
+      clearTimeout(fpMapState.drawerCloseTimer);
+      fpMapState.drawerCloseTimer = null;
+    }
+    if (immediate || (typeof prefersReducedMotion === "function" && prefersReducedMotion())) {
+      drawer.classList.remove("closing");
+      drawer.classList.add("hidden");
+      drawer.innerHTML = "";
+    } else {
+      drawer.classList.add("closing");
+      fpMapState.drawerCloseTimer = setTimeout(() => {
+        fpMapState.drawerCloseTimer = null;
+        drawer.classList.remove("closing");
+        drawer.classList.add("hidden");
+        drawer.innerHTML = "";
+      }, 150);
+    }
   }
   fpMapDraw();
 }
@@ -817,6 +833,10 @@ function closeFootprintsMapDrawer() {
 function openFootprintsMapDrawer(place, placeIndex) {
   const drawer = $("footprintsMapDrawer");
   if (!drawer || !place) return;
+  if (fpMapState.drawerCloseTimer) {
+    clearTimeout(fpMapState.drawerCloseTimer);
+    fpMapState.drawerCloseTimer = null;
+  }
   fpMapState.activeDrawerKey = place.key;
   const photos = (place.photos && place.photos.length) ? place.photos : (place.preview_photos || []);
   adoptPhotos(photos);
@@ -854,10 +874,10 @@ function openFootprintsMapDrawer(place, placeIndex) {
       ${place.source === "manual" ? `<button type="button" class="btn small" id="fpDrawerAddPhotosBtn">${ICONS.image}<span>添加照片</span></button>` : ""}
     </div>
   `;
-  drawer.classList.remove("hidden");
+  drawer.classList.remove("closing", "hidden");
 
   const closeBtn = $("fpDrawerCloseBtn");
-  if (closeBtn) closeBtn.addEventListener("click", closeFootprintsMapDrawer);
+  if (closeBtn) closeBtn.addEventListener("click", () => closeFootprintsMapDrawer());
   const openBtn = $("fpDrawerOpenPlaceBtn");
   if (openBtn) {
     openBtn.addEventListener("click", () => {

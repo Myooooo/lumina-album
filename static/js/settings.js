@@ -185,25 +185,46 @@ function renderCustomPromptMenu() {
   paintCustomPromptSelection();
 }
 
+let customPromptCloseTimer = null;
+
 function customPromptMenuOpen() {
   const menu = $("customPromptMenu");
-  return Boolean(menu && !menu.classList.contains("hidden"));
+  return Boolean(menu && !menu.classList.contains("hidden") && !menu.classList.contains("closing"));
 }
 
 function openCustomPromptMenu() {
+  if (customPromptCloseTimer) {
+    clearTimeout(customPromptCloseTimer);
+    customPromptCloseTimer = null;
+  }
   renderCustomPromptMenu();
   const menu = $("customPromptMenu");
   const trigger = $("customPromptBtn");
   if (!menu) return;
-  menu.classList.remove("hidden");
+  menu.classList.remove("closing", "hidden");
   if (trigger) trigger.setAttribute("aria-expanded", "true");
 }
 
-function closeCustomPromptMenu() {
+function closeCustomPromptMenu(immediate = false) {
   const menu = $("customPromptMenu");
   const trigger = $("customPromptBtn");
-  if (menu) menu.classList.add("hidden");
   if (trigger) trigger.setAttribute("aria-expanded", "false");
+  if (!menu || menu.classList.contains("hidden")) return;
+  if (customPromptCloseTimer) {
+    clearTimeout(customPromptCloseTimer);
+    customPromptCloseTimer = null;
+  }
+  if (immediate || (typeof prefersReducedMotion === "function" && prefersReducedMotion())) {
+    menu.classList.remove("closing");
+    menu.classList.add("hidden");
+    return;
+  }
+  menu.classList.add("closing");
+  customPromptCloseTimer = setTimeout(() => {
+    customPromptCloseTimer = null;
+    menu.classList.remove("closing");
+    menu.classList.add("hidden");
+  }, 140);
 }
 
 function toggleCustomPromptMenu() {
