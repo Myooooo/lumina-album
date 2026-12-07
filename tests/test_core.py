@@ -863,11 +863,12 @@ class ThumbnailerTests(unittest.TestCase):
 class ScannerTests(unittest.TestCase):
     def setUp(self) -> None:
         self.tmp = tempfile.TemporaryDirectory()
+        root = canonical_path(self.tmp.name)
         self.cfg = Config(
-            data_dir=self.tmp.name, db_path=os.path.join(self.tmp.name, "library.db")
+            data_dir=root, db_path=os.path.join(root, "library.db")
         )
         self.db = Database(self.cfg.db_path)
-        self.folder = os.path.join(self.tmp.name, "pics")
+        self.folder = os.path.join(root, "pics")
         os.makedirs(self.folder)
 
     def tearDown(self) -> None:
@@ -1220,11 +1221,12 @@ class ScannerTests(unittest.TestCase):
 class ServerApiTests(unittest.TestCase):
     def setUp(self) -> None:
         self.tmp = tempfile.TemporaryDirectory()
+        root = canonical_path(self.tmp.name)
         self.cfg = Config(
-            data_dir=self.tmp.name, db_path=os.path.join(self.tmp.name, "library.db")
+            data_dir=root, db_path=os.path.join(root, "library.db")
         )
         self.db = Database(self.cfg.db_path)
-        self.folder = os.path.join(self.tmp.name, "pics")
+        self.folder = os.path.join(root, "pics")
         os.makedirs(self.folder)
         self.db.upsert_photo(
             {
@@ -2600,15 +2602,16 @@ class ImportPlanTests(unittest.TestCase):
 class ImportApiTests(unittest.TestCase):
     def setUp(self) -> None:
         self.tmp = tempfile.TemporaryDirectory()
-        self.card = os.path.join(self.tmp.name, "card")
-        self.local = os.path.join(self.tmp.name, "local")
+        root = canonical_path(self.tmp.name)
+        self.card = os.path.join(root, "card")
+        self.local = os.path.join(root, "local")
         os.makedirs(os.path.join(self.card, "DCIM"))
         os.makedirs(self.local)
         Image.new("RGB", (24, 18), (120, 90, 60)).save(
             os.path.join(self.card, "DCIM", "DSC_0001.JPG"), "JPEG"
         )
         self.cfg = Config(
-            data_dir=self.tmp.name, db_path=os.path.join(self.tmp.name, "library.db")
+            data_dir=root, db_path=os.path.join(root, "library.db")
         )
         self.db = Database(self.cfg.db_path)
         self.app = create_app(self.cfg, self.db)
@@ -2915,7 +2918,9 @@ class CardSyncTests(unittest.TestCase):
     def test_a_different_volume_key_is_refused(self) -> None:
         """The identity is what decides, not the path."""
         self._pair()
-        fake = f"\\\\?\\volume{{00000000-0000-0000-0000-000000000000}}\\{':'}volume-guid"
+        current = volume_identity(self.card)
+        assert current is not None
+        fake = f"different-volume-00000000:{current.source}"
         target = resolve_card(self.album, self.card, None, fake)
         self.assertTrue(target.connected)
         self.assertFalse(target.same_volume)
@@ -3145,11 +3150,13 @@ class CardSyncTests(unittest.TestCase):
         self._queue_offline("DSC_0001.JPG")
         # Simulate a different card in the same slot: the recorded identity has
         # to disagree with the volume actually mounted here.
+        current = volume_identity(self.card)
+        assert current is not None
         self.db.upsert_card_album(
             canonical_path(self.album),
             canonical_path(self.card),
             1,
-            "\\\\?\\volume{00000000-0000-0000-0000-000000000000}\\:volume-guid",
+            f"different-volume-00000000:{current.source}",
         )
         result = apply_pending(self.db, self.card, self.cfg.trash_dir_name)
         self.assertEqual(result["applied"], 0)
@@ -3742,11 +3749,12 @@ class EmptyTrashJobTests(unittest.TestCase):
 
     def setUp(self) -> None:
         self.tmp = tempfile.TemporaryDirectory()
-        self.folder = os.path.join(self.tmp.name, "pics")
+        root = canonical_path(self.tmp.name)
+        self.folder = os.path.join(root, "pics")
         self.trash = os.path.join(self.folder, ".photo-trash", "20260101")
         os.makedirs(self.trash)
         self.cfg = Config(
-            data_dir=self.tmp.name, db_path=os.path.join(self.tmp.name, "library.db")
+            data_dir=root, db_path=os.path.join(root, "library.db")
         )
         self.db = Database(self.cfg.db_path)
         self.app = create_app(self.cfg, self.db)
@@ -4448,11 +4456,12 @@ class LivePhotoPairTrashTests(unittest.TestCase):
 
     def setUp(self) -> None:
         self.tmp = tempfile.TemporaryDirectory()
+        root = canonical_path(self.tmp.name)
         self.cfg = Config(
-            data_dir=self.tmp.name, db_path=os.path.join(self.tmp.name, "library.db")
+            data_dir=root, db_path=os.path.join(root, "library.db")
         )
         self.db = Database(self.cfg.db_path)
-        self.folder = os.path.join(self.tmp.name, "pics")
+        self.folder = os.path.join(root, "pics")
         os.makedirs(self.folder)
         self.still = os.path.join(self.folder, "IMG_9.JPG")
         Image.new("RGB", (60, 80), (90, 120, 150)).save(self.still, "JPEG")
@@ -5222,12 +5231,13 @@ class CardStatusPayloadTests(unittest.TestCase):
 
     def setUp(self) -> None:
         self.tmp = tempfile.TemporaryDirectory()
-        self.card = os.path.join(self.tmp.name, "card")
-        self.album = os.path.join(self.tmp.name, "album")
+        root = canonical_path(self.tmp.name)
+        self.card = os.path.join(root, "card")
+        self.album = os.path.join(root, "album")
         os.makedirs(os.path.join(self.card, "DCIM"))
         os.makedirs(os.path.join(self.album, "DCIM"))
         self.cfg = Config(
-            data_dir=self.tmp.name, db_path=os.path.join(self.tmp.name, "library.db")
+            data_dir=root, db_path=os.path.join(root, "library.db")
         )
         self.db = Database(self.cfg.db_path)
         self.app = create_app(self.cfg, self.db)
@@ -6885,25 +6895,18 @@ class DuplicateThresholdStateTests(unittest.TestCase):
 
 
 class SearchModeTests(unittest.TestCase):
-    """Two search modes, and the retired ones still answered.
-
-    Measured on the real library, `keyword` returned nothing for four of five
-    ordinary Chinese queries - it can only match words that happen to appear in a
-    caption. `semantic` was strictly worse than `smart`: the same model call without
-    the local recall pass, so it took 6.6s where `smart` took 0.8s, and it returned a
-    hard 502 when the model was unreachable where `smart` degraded gracefully.
-    """
+    """The search bar offers three modes: smart (vector/LLM+keyword), keyword, visual."""
 
     def _modes(self) -> tuple[str, ...]:
         from photo_reviewer.web.constants import SEARCH_MODES
 
         return SEARCH_MODES
 
-    def test_only_two_modes_are_offered(self) -> None:
-        self.assertEqual(set(self._modes()), {"smart", "visual"})
+    def test_three_modes_are_offered(self) -> None:
+        self.assertEqual(self._modes(), ("smart", "keyword", "visual"))
 
-    def test_keyword_is_no_longer_offered(self) -> None:
-        self.assertNotIn("keyword", self._modes())
+    def test_keyword_is_offered_for_instant_local_lookup(self) -> None:
+        self.assertIn("keyword", self._modes())
 
     def test_semantic_is_no_longer_offered(self) -> None:
         self.assertNotIn("semantic", self._modes())
@@ -6916,8 +6919,8 @@ class SearchModeTests(unittest.TestCase):
         """A long-lived tab can still be holding an old option value."""
         from photo_reviewer.web.constants import _LEGACY_SEARCH_MODES
 
-        self.assertEqual(_LEGACY_SEARCH_MODES.get("keyword"), "smart")
         self.assertEqual(_LEGACY_SEARCH_MODES.get("semantic"), "smart")
+        self.assertEqual(_LEGACY_SEARCH_MODES.get("vector"), "smart")
         # A redirect target must itself be offered, or the redirect is a dead end.
         for target in _LEGACY_SEARCH_MODES.values():
             self.assertIn(target, self._modes())
@@ -7670,13 +7673,14 @@ class HiddenFolderTests(unittest.TestCase):
 
     def setUp(self) -> None:
         self.tmp = tempfile.TemporaryDirectory()
-        self.parent = os.path.join(self.tmp.name, "photos")
+        root = canonical_path(self.tmp.name)
+        self.parent = os.path.join(root, "photos")
         self.album = os.path.join(self.parent, "album")
         self.other = os.path.join(self.parent, "other")
         os.makedirs(self.album)
         os.makedirs(self.other)
         self.cfg = Config(
-            data_dir=self.tmp.name, db_path=os.path.join(self.tmp.name, "library.db")
+            data_dir=root, db_path=os.path.join(root, "library.db")
         )
         self.db = Database(self.cfg.db_path)
         for folder, name in ((self.album, "a.jpg"), (self.other, "b.jpg")):

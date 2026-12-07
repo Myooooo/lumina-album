@@ -25,9 +25,15 @@ import logging
 import os
 import subprocess
 import sys
+import threading
+import time
 from dataclasses import dataclass
 
 logger = logging.getLogger(__name__)
+
+_MACOS_UUID_TTL_SEC = 5.0
+_MACOS_UUID_CACHE: dict[tuple[str, int], tuple[float, str | None]] = {}
+_MACOS_UUID_LOCK = threading.Lock()
 
 #: How a volume identity was obtained, best first.
 SOURCE_VOLUME_GUID = "volume-guid"  # Windows: permanent per volume
@@ -209,13 +215,28 @@ def _device_for_mount(root: str) -> str | None:
 # ---------------------------------------------------------------------------
 
 def _macos_volume_uuid(root: str) -> str | None:
-    """Volume UUID from ``diskutil info -plist``.
+    """Volume UUID from ``diskutil info -plist`` with a short ``(root, st_dev)`` cache.
 
     ``diskutil`` is part of macOS and reports the volume UUID that Disk
-    Arbitration keeps, which is the same idea as the Windows volume GUID. The
-    plist output is parsed rather than the human-readable text because the text
-    layout has changed between releases.
+    Arbitration keeps, which is the same idea as the Windows volume GUID.
+    Spawning ``diskutil`` costs ~100ms per call, so results are cached briefly
+    by ``(root, st_dev)``; swapping a card at the same mount point changes
+    ``st_dev`` and misses the cache immediately.
     """
+    cache_key: tuple[str, int] | None = None
+    try:
+        cache_key = (root, int(os.stat(root).st_dev))
+    except OSError:
+        cache_key = None
+
+    now = time.monotonic()
+    if cache_key is not None:
+        with _MACOS_UUID_LOCK:
+            cached = _MACOS_UUID_CACHE.get(cache_key)
+            if cached is not None and (now - cached[0]) < _MACOS_UUID_TTL_SEC:
+                return cached[1]
+
+    uuid_val: str | None = None
     try:
         result = subprocess.run(
             ["diskutil", "info", "-plist", root],
@@ -225,19 +246,23 @@ def _macos_volume_uuid(root: str) -> str | None:
         )
     except (OSError, subprocess.SubprocessError):
         return None
-    if result.returncode != 0 or not result.stdout:
-        return None
-    try:
-        import plistlib
+    if result.returncode == 0 and result.stdout:
+        try:
+            import plistlib
 
-        info = plistlib.loads(result.stdout)
-    except Exception:  # noqa: BLE001 - a malformed plist is just "unknown"
-        return None
-    for key in ("VolumeUUID", "DiskUUID"):
-        value = info.get(key)
-        if isinstance(value, str) and value.strip():
-            return value.strip().lower()
-    return None
+            info = plistlib.loads(result.stdout)
+        except Exception:  # noqa: BLE001 - a malformed plist is just "unknown"
+            info = {}
+        for key in ("VolumeUUID", "DiskUUID"):
+            value = info.get(key)
+            if isinstance(value, str) and value.strip():
+                uuid_val = value.strip().lower()
+                break
+
+    if cache_key is not None:
+        with _MACOS_UUID_LOCK:
+            _MACOS_UUID_CACHE[cache_key] = (time.monotonic(), uuid_val)
+    return uuid_val
 
 
 # ---------------------------------------------------------------------------

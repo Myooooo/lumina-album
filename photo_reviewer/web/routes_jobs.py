@@ -214,11 +214,12 @@ def register(app, cfg, database):
         settings panel's hidden list.
         """
         hidden = {
-            os.path.normcase(item) for item in hidden_folder_list(database)
+            os.path.normcase(canonical_path(item))
+            for item in hidden_folder_list(database)
         }
         folders = [
             folder
             for folder in database.all_folders()
-            if os.path.normcase(folder) not in hidden
+            if os.path.normcase(canonical_path(folder)) not in hidden
         ]
         return jsonify({"folders": folders})

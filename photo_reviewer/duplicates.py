@@ -47,20 +47,19 @@ _MIN_BANDS = 4
 ASPECT_TOLERANCE = 0.06
 
 
+_POPCOUNT_BYTE = bytes(format(i, "b").count("1") for i in range(256))
+_INT_BIT_COUNT = getattr(int, "bit_count", None)
+
+
 def _popcount(value: int) -> int:
     """Population count that also works on Python 3.9."""
-    counter = getattr(int, "bit_count", None)
-    if counter is not None:
-        return counter(value)
-    # Python 3.9 has no int.bit_count, so the byte table does the counting.
+    if _INT_BIT_COUNT is not None:
+        return _INT_BIT_COUNT(value)
     total = 0
     while value:
         total += _POPCOUNT_BYTE[value & 0xFF]
         value >>= 8
     return total
-
-
-_POPCOUNT_BYTE = bytes(format(i, "b").count("1") for i in range(256))
 
 
 @dataclass
@@ -157,8 +156,25 @@ def group_duplicates(
     if len(hashes) < 2:
         return []
 
-    neighbours = _neighbour_lists(hashes, threshold)
-    clusters = _complete_linkage(neighbours, hashes, by_id, threshold)
+    # Partition by folder when every photo carries a non-empty folder, matching
+    # ``_compatible`` exactly while shrinking bucket fan-out across large libraries.
+    folder_of = {
+        pid: (photo.get("folder") or "").rstrip("\\/").lower()
+        for pid, photo in by_id.items()
+    }
+    if all(folder_of.values()):
+        by_folder: dict[str, dict[int, int]] = {}
+        for pid, val in hashes.items():
+            by_folder.setdefault(folder_of[pid], {})[pid] = val
+        clusters: list[list[int]] = []
+        for sub_hashes in by_folder.values():
+            if len(sub_hashes) < 2:
+                continue
+            neighbours = _neighbour_lists(sub_hashes, threshold, by_id)
+            clusters.extend(_complete_linkage(neighbours, sub_hashes, by_id, threshold))
+    else:
+        neighbours = _neighbour_lists(hashes, threshold, by_id)
+        clusters = _complete_linkage(neighbours, hashes, by_id, threshold)
 
     groups = [
         DuplicateGroup(
@@ -172,7 +188,11 @@ def group_duplicates(
     return groups
 
 
-def _neighbour_lists(hashes: dict[int, int], threshold: int) -> dict[int, set[int]]:
+def _neighbour_lists(
+    hashes: dict[int, int],
+    threshold: int,
+    photos: dict[int, dict[str, Any]] | None = None,
+) -> dict[int, set[int]]:
     """For each photo, the ids within ``threshold`` bits.
 
     The band trick prunes the search: two hashes within distance ``d`` must agree
@@ -185,26 +205,47 @@ def _neighbour_lists(hashes: dict[int, int], threshold: int) -> dict[int, set[in
     band_width = 64 // bands
     band_mask = (1 << band_width) - 1
 
-    buckets: dict[tuple[int, int], list[int]] = {}
+    buckets: dict[int, list[int]] = {}
     for photo_id, value in hashes.items():
         for band in range(bands):
-            key = (band, (value >> (band * band_width)) & band_mask)
-            buckets.setdefault(key, []).append(photo_id)
+            key = (band << band_width) | ((value >> (band * band_width)) & band_mask)
+            bucket = buckets.get(key)
+            if bucket is None:
+                buckets[key] = [photo_id]
+            else:
+                bucket.append(photo_id)
 
+    ratios: dict[int, float] = {}
+    if photos is not None:
+        for pid in hashes:
+            p = photos[pid]
+            w, h = int(p.get("width") or 0), int(p.get("height") or 0)
+            if w and h:
+                ratios[pid] = w / h
+
+    bit_count = _INT_BIT_COUNT or _popcount
     neighbours: dict[int, set[int]] = {photo_id: set() for photo_id in hashes}
-    compared: set[tuple[int, int]] = set()
+    compared: set[int] = set()
     for members in buckets.values():
-        if len(members) < 2:
+        m_len = len(members)
+        if m_len < 2:
             continue
-        for i in range(len(members)):
-            for j in range(i + 1, len(members)):
-                left, right = members[i], members[j]
-                pair = (left, right) if left < right else (right, left)
-                # A pair sharing several bands would otherwise be measured again.
-                if pair in compared:
+        for i in range(m_len):
+            a = members[i]
+            ha = hashes[a]
+            ra = ratios.get(a, 0.0)
+            for j in range(i + 1, m_len):
+                b = members[j]
+                left, right = (a, b) if a < b else (b, a)
+                pair_key = (left << 32) | right
+                if pair_key in compared:
                     continue
-                compared.add(pair)
-                if _popcount(hashes[left] ^ hashes[right]) <= threshold:
+                compared.add(pair_key)
+                if ra:
+                    rb = ratios.get(b, 0.0)
+                    if rb and abs(ra - rb) > ASPECT_TOLERANCE:
+                        continue
+                if bit_count(ha ^ hashes[b]) <= threshold:
                     neighbours[left].add(right)
                     neighbours[right].add(left)
     return neighbours
@@ -292,7 +333,7 @@ def _complete_linkage(
             for candidate in sorted(candidates):
                 if candidate in assigned:
                     continue
-                if not _compatible(photos[members[0]], photos[candidate]):
+                if not all(_compatible(photos[member], photos[candidate]) for member in members):
                     continue
                 if all(dist(candidate, member) <= threshold for member in members):
                     members.append(candidate)
@@ -326,18 +367,66 @@ def group_duplicates_vector(
     neighbours: dict[int, set[int]] = {pid: set() for pid, _, _ in items}
     sims: dict[tuple[int, int], float] = {}
 
-    for i in range(len(items)):
-        pid_a, photo_a, vec_a = items[i]
-        for j in range(i + 1, len(items)):
-            pid_b, photo_b, vec_b = items[j]
-            if not _compatible(photo_a, photo_b):
-                continue
-            dot = sum(x * y for x, y in zip(vec_a, vec_b))
-            if dot >= threshold:
-                key = (pid_a, pid_b) if pid_a < pid_b else (pid_b, pid_a)
-                sims[key] = dot
-                neighbours[pid_a].add(pid_b)
-                neighbours[pid_b].add(pid_a)
+    # Partition by folder when all items have non-empty folders (matches _compatible).
+    folders = [(photo.get("folder") or "").rstrip("\\/").lower() for _, photo, _ in items]
+    if all(folders):
+        partitions: dict[str, list[tuple[int, dict[str, Any], list[float]]]] = {}
+        for folder, entry in zip(folders, items):
+            partitions.setdefault(folder, []).append(entry)
+        groups_to_score = list(partitions.values())
+    else:
+        groups_to_score = [items]
+
+    try:
+        import numpy as np
+    except ImportError:
+        np = None  # type: ignore[assignment]
+
+    for part in groups_to_score:
+        n = len(part)
+        if n < 2:
+            continue
+        dim = len(part[0][2])
+        uniform_dim = np is not None and all(len(v) == dim for _, _, v in part)
+        if uniform_dim:
+            mat = np.asarray([v for _, _, v in part], dtype=np.float32)
+            # Use a tiny float32 slack before verifying boundary pairs in float64
+            # so clustering decisions stay identical to pure-Python summation.
+            coarse = threshold - 1e-5
+            chunk = 1024
+            for start in range(0, n, chunk):
+                end = min(n, start + chunk)
+                block = mat[start:end] @ mat.T
+                ii, jj = np.nonzero(block >= coarse)
+                for row_off, col_idx in zip(ii.tolist(), jj.tolist()):
+                    idx_a = start + row_off
+                    if idx_a >= col_idx:
+                        continue
+                    pid_a, photo_a, vec_a = part[idx_a]
+                    pid_b, photo_b, vec_b = part[col_idx]
+                    if not _compatible(photo_a, photo_b):
+                        continue
+                    dot = float(block[row_off, col_idx])
+                    if abs(dot - threshold) < 1e-4:
+                        dot = sum(x * y for x, y in zip(vec_a, vec_b))
+                    if dot >= threshold:
+                        key = (pid_a, pid_b) if pid_a < pid_b else (pid_b, pid_a)
+                        sims[key] = dot
+                        neighbours[pid_a].add(pid_b)
+                        neighbours[pid_b].add(pid_a)
+        else:
+            for i in range(n):
+                pid_a, photo_a, vec_a = part[i]
+                for j in range(i + 1, n):
+                    pid_b, photo_b, vec_b = part[j]
+                    if not _compatible(photo_a, photo_b):
+                        continue
+                    dot = sum(x * y for x, y in zip(vec_a, vec_b))
+                    if dot >= threshold:
+                        key = (pid_a, pid_b) if pid_a < pid_b else (pid_b, pid_a)
+                        sims[key] = dot
+                        neighbours[pid_a].add(pid_b)
+                        neighbours[pid_b].add(pid_a)
 
     pairs = [(-sim, left, right) for (left, right), sim in sims.items()]
     pairs.sort()

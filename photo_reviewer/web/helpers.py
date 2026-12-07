@@ -29,14 +29,11 @@ from .. import video
 from ..api_client import (
     LEGACY_DIMENSION_KEYS,
     migrate_legacy_style_prompt,
-    strip_json_format,
 )
 from ..backup import backup_due
 from ..cache import (
     DERIVED_PATH_FIELDS,
-    cache_dir_for_folder,
     cleanup_folder_cache,
-    ensure_cache_dirs,
 )
 from ..cards import (
     CardError,
@@ -269,16 +266,6 @@ def resolve_folder_scope(
     return clean, None
 
 
-def is_hidden_folder(database: Database, folder: str | None) -> bool:
-    """True when ``folder`` is one of the hidden albums."""
-    if not folder:
-        return False
-    key = os.path.normcase(canonical_path(folder))
-    return any(
-        os.path.normcase(item) == key for item in hidden_folder_list(database)
-    )
-
-
 def set_folder_hidden(
     database: Database, folder: str, hidden: bool
 ) -> list[str]:
@@ -437,7 +424,7 @@ def _image_cache_timeout() -> int | None:
 #: single digits. The answer only changes when a scan does, so it is memoised for
 #: a short while; the key includes the folder so switching albums is unaffected.
 YEARS_CACHE_SECONDS = 60.0
-_years_cache: dict[tuple[str, tuple[str, ...]], tuple[float, list[int]]] = {}
+_years_cache: dict[tuple[str, str, tuple[str, ...]], tuple[float, list[int]]] = {}
 
 
 def _cached_years(
@@ -445,8 +432,8 @@ def _cached_years(
     folder: str | None,
     exclude_folders: list[str] | None = None,
 ) -> list[int]:
-    """Distinct capture years, memoised for ``YEARS_CACHE_SECONDS``."""
-    key = (folder or "", tuple(sorted(exclude_folders or ())))
+    """Distinct capture years, memoised per database for ``YEARS_CACHE_SECONDS``."""
+    key = (database.path, folder or "", tuple(sorted(exclude_folders or ())))
     now = time.monotonic()
     hit = _years_cache.get(key)
     if hit and now - hit[0] < YEARS_CACHE_SECONDS:

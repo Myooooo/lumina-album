@@ -148,10 +148,11 @@ def cluster_trips(
                 big_jump = True
         if gap_days > max_gap_days or big_jump:
             raw_clusters.append([(dt, photo)])
+            last_coords = cur_coords
         else:
             raw_clusters[-1].append((dt, photo))
-        if cur_coords:
-            last_coords = cur_coords
+            if cur_coords:
+                last_coords = cur_coords
 
     trips: list[dict[str, Any]] = []
     for cluster in raw_clusters:

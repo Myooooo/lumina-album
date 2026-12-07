@@ -141,12 +141,3 @@ def maybe_auto_backup(db: Database, db_path: str) -> Path | None:
         db.set_meta(BACKUP_STAMP_KEY, str(int(now)))
         logger.info("database backed up to %s", target)
     return target
-
-
-def free_space_note(directory: Path) -> str:
-    """Human-readable free space, for the settings dialog."""
-    try:
-        usage = shutil.disk_usage(directory)
-    except OSError:
-        return ""
-    return f"{usage.free / 1073741824:.1f} GB"

@@ -17,7 +17,7 @@ import math
 import os
 import threading
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -64,6 +64,8 @@ def cosine_similarity(a: list[float], b: list[float]) -> float:
     dot = 0.0
     for x, y in zip(a, b):
         dot += x * y
+    if not math.isfinite(dot):
+        return 0.0
     return max(-1.0, min(1.0, float(dot)))
 
 
@@ -453,7 +455,8 @@ def batch_cosine_scores(
             return []
         mat = np.vstack(rows)
         q = np.asarray(query_vec, dtype=np.float32)
-        sims = np.clip(mat @ q, -1.0, 1.0)
+        sims = mat @ q
+        sims = np.where(np.isfinite(sims), np.clip(sims, -1.0, 1.0), -2.0)
         hits = np.where(sims >= threshold)[0]
         return [(float(sims[i]), valid_ids[int(i)]) for i in hits]
     except ImportError:

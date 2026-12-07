@@ -6,7 +6,6 @@ Registered by :func:`photo_reviewer.server.create_app`.
 from __future__ import annotations
 
 import os
-from pathlib import Path
 
 from flask import jsonify, request, send_file
 

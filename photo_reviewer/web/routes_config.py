@@ -30,10 +30,7 @@ from ..config import (
     VIDEO_PROCESSING,
 )
 
-from ..geocode import (
-    PROVIDERS as GEOCODING_PROVIDERS,
-    reverse_geocode,
-)
+from ..geocode import PROVIDERS as GEOCODING_PROVIDERS
 
 from ..paths import canonical_path
 
@@ -150,7 +147,11 @@ def register(app, cfg, database):
                     continue
                 if os.path.normcase(canonical_path(text)) in hidden:
                     continue
-                key = os.path.normcase(text.rstrip("\\/"))
+                cleaned = text.rstrip("\\/")
+                if len(cleaned) >= 2 and cleaned[1] == ":" and cleaned[0].isalpha():
+                    key = cleaned.replace("/", "\\").lower()
+                else:
+                    key = os.path.normcase(cleaned)
                 if key in seen:
                     continue
                 seen.add(key)
@@ -183,6 +184,12 @@ def register(app, cfg, database):
             if density not in {"comfortable", "compact", "wall"}:
                 return jsonify({"error": "不支持的视图密度"}), 400
             staged["density"] = density
+
+        if "view" in data:
+            view = str(data["view"] or "").strip().lower()
+            if view not in {"album", "people", "footprints", "memories", "duplicates"}:
+                return jsonify({"error": "不支持的视图名称"}), 400
+            staged["view"] = view
 
         if not staged:
             return jsonify({"error": "没有可保存的字段"}), 400

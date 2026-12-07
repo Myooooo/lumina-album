@@ -59,8 +59,6 @@ from .helpers import (
     set_folder_hidden,
 )
 
-from datetime import date
-
 logger = logging.getLogger(__name__)
 
 

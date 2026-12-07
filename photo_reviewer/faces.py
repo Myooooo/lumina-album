@@ -256,6 +256,8 @@ def cosine_distance(a: list[float], b: list[float]) -> float:
     if not a or not b or len(a) != len(b):
         return 1.0
     dot = sum(x * y for x, y in zip(a, b))
+    if not math.isfinite(dot):
+        return 1.0
     dot = max(-1.0, min(1.0, dot))
     return 1.0 - dot
 
@@ -1129,44 +1131,6 @@ class ModelDownloadCoordinator:
 MODEL_DOWNLOADER = ModelDownloadCoordinator()
 
 
-def download_local_models(
-    cfg,
-    model_name: str = "buffalo_l",
-    include_pets: bool = True,
-) -> dict[str, Any]:
-    """Download InsightFace ONNX pack and optional pet detector to local models_dir."""
-    if model_name not in FACE_MODELS:
-        raise ValueError(f"不支持的模型名称：{model_name}")
-    root = models_root(cfg)
-    root.mkdir(parents=True, exist_ok=True)
-    downloaded: list[str] = []
-    warnings: list[str] = []
-
-    if not has_insightface_model(cfg, model_name):
-        zip_path = root / f"{model_name}.zip"
-        target_dir = root / "models" / model_name
-        url = INSIGHTFACE_MODEL_URLS[model_name]
-        logger.info("downloading %s from %s", model_name, url)
-        _stream_download_file(url, zip_path)
-        try:
-            _extract_insightface_zip(zip_path, target_dir)
-        finally:
-            if zip_path.exists():
-                zip_path.unlink(missing_ok=True)
-        downloaded.append(model_name)
-    else:
-        _normalize_insightface_layout(cfg, model_name)
-
-    if include_pets and not has_pet_model(cfg):
-        warn = _try_prepare_pet_model(root)
-        if warn:
-            warnings.append(warn)
-        else:
-            downloaded.append("pets")
-
-    return {"downloaded": downloaded, "warnings": warnings, "status": engine_status(cfg)}
-
-
 # ---------------------------------------------------------------------------
 # Face & pet thumbnail cropping
 # ---------------------------------------------------------------------------
@@ -1476,24 +1440,58 @@ def match_and_cluster_library(database, cfg) -> dict[str, int]:
     pending_cutoff = min(0.75, threshold + 0.14)
     min_cluster = max(2, int(getattr(cfg, "face_min_cluster_size", 5)))
 
-    # 1. Build prototype centroids for every confirmed person/pet (named first).
+    # 1. Load prototype centroids for confirmed people/pets in one batch scan.
+    def _decode_np(blob: bytes | None) -> Any:
+        if np is None or not blob or len(blob) % 4 != 0:
+            return None
+        return np.frombuffer(blob, dtype="<f4")
+
+    def _centroid_from_blobs(blobs: list[bytes]) -> list[float] | None:
+        if np is not None:
+            arrs = [a for a in (_decode_np(b) for b in blobs) if a is not None and a.size > 0]
+            if not arrs:
+                return None
+            dim = arrs[0].size
+            arrs = [a for a in arrs if a.size == dim]
+            if not arrs:
+                return None
+            mean = np.vstack(arrs).mean(axis=0)
+            norm = float(np.linalg.norm(mean))
+            if norm > 1e-12:
+                mean = mean / norm
+            return mean.astype(np.float32).tolist()
+        embs = [v for v in (decode_embedding(b) for b in blobs) if v]
+        return compute_centroid(embs)
+
     all_people = database.all_people_raw()
-    prototypes: dict[str, list[tuple[int, list[float], bool]]] = {
+    confirmed_by_person = database.confirmed_face_embeddings_by_person()
+    prototypes: dict[str, list[tuple[int, Any, bool]]] = {
         "person": [],
         "cat": [],
         "dog": [],
     }
     for p in all_people:
-        centroid = recompute_person_centroid(database, p["id"])
-        if centroid:
+        pid = p["id"]
+        blob = p.get("centroid")
+        vec_obj: Any = _decode_np(blob) if np is not None else decode_embedding(blob)
+        if vec_obj is None or (np is not None and vec_obj.size == 0):
+            blobs = confirmed_by_person.get(pid) or []
+            if blobs:
+                centroid = _centroid_from_blobs(blobs)
+                if centroid:
+                    encoded = encode_embedding(centroid)
+                    database.update_person_centroid(pid, encoded)
+                    vec_obj = _decode_np(encoded) if np is not None else centroid
+        if vec_obj is not None and (vec_obj.size > 0 if np is not None else bool(vec_obj)):
             kind = p.get("kind") or "person"
             prototypes.setdefault(kind, []).append(
-                (p["id"], centroid, bool((p.get("name") or "").strip()))
+                (pid, vec_obj, bool((p.get("name") or "").strip()))
             )
 
     auto_matched = 0
     pending_queued = 0
     clusters_created = 0
+    dirty_person_ids: set[int] = set()
 
     for entity_kind in ("person", "cat", "dog"):
         unassigned = database.unassigned_faces(model_name=model_name, entity_kind=entity_kind)
@@ -1506,29 +1504,96 @@ def match_and_cluster_library(database, cfg) -> dict[str, int]:
 
         leftovers: list[dict[str, Any]] = []
         leftover_vecs: list[list[float]] = []
+        batch_updates: list[tuple[int, int | None, str]] = []
 
-        for face in unassigned:
-            vec = decode_embedding(face.get("embedding"))
-            if not vec:
+        if np is not None:
+            decoded_np: list[tuple[dict[str, Any], Any]] = []
+            for face in unassigned:
+                arr = _decode_np(face.get("embedding"))
+                if arr is not None and arr.size > 0:
+                    decoded_np.append((face, arr))
+            if not decoded_np:
                 continue
-            best_pid = None
-            best_dist = 2.0
-            for pid, pvec, _is_named in kind_protos:
-                if len(pvec) != len(vec):
-                    continue
-                d = cosine_distance(vec, pvec)
-                if d < best_dist:
-                    best_dist = d
-                    best_pid = pid
-            if best_pid is not None and best_dist <= eff_thresh:
-                database.set_face_assignment(face["id"], best_pid, status="auto")
-                auto_matched += 1
-            elif best_pid is not None and best_dist <= eff_pending:
-                database.set_face_assignment(face["id"], best_pid, status="pending")
-                pending_queued += 1
+            can_vec = (
+                bool(kind_protos)
+                and len({a.size for _, a in decoded_np}) == 1
+                and len({pv.size for _, pv, _ in kind_protos}) == 1
+                and decoded_np[0][1].size == kind_protos[0][1].size
+            )
+            if can_vec:
+                proto_ids = [pid for pid, _, _ in kind_protos]
+                proto_mat = np.vstack([pv for _, pv, _ in kind_protos])
+                face_mat = np.vstack([a for _, a in decoded_np])
+                sims = face_mat @ proto_mat.T
+                sims = np.where(np.isfinite(sims), np.clip(sims, -1.0, 1.0), -1.0)
+                best_indices = np.argmax(sims, axis=1)
+                best_dists = 1.0 - sims[np.arange(len(decoded_np)), best_indices]
+                for (face, arr), best_idx, best_dist in zip(
+                    decoded_np, best_indices.tolist(), best_dists.tolist()
+                ):
+                    best_pid = proto_ids[best_idx]
+                    if best_dist <= eff_thresh:
+                        batch_updates.append((face["id"], best_pid, "auto"))
+                        dirty_person_ids.add(best_pid)
+                        auto_matched += 1
+                    elif best_dist <= eff_pending:
+                        batch_updates.append((face["id"], best_pid, "pending"))
+                        pending_queued += 1
+                    else:
+                        leftovers.append(face)
+                        leftover_vecs.append(arr.tolist())
             else:
-                leftovers.append(face)
-                leftover_vecs.append(vec)
+                for face, arr in decoded_np:
+                    best_pid = None
+                    best_dist = 2.0
+                    for pid, pvec, _is_named in kind_protos:
+                        if pvec.size != arr.size:
+                            continue
+                        d = 1.0 - float(np.clip(np.dot(arr, pvec), -1.0, 1.0))
+                        if d < best_dist:
+                            best_dist = d
+                            best_pid = pid
+                    if best_pid is not None and best_dist <= eff_thresh:
+                        batch_updates.append((face["id"], best_pid, "auto"))
+                        dirty_person_ids.add(best_pid)
+                        auto_matched += 1
+                    elif best_pid is not None and best_dist <= eff_pending:
+                        batch_updates.append((face["id"], best_pid, "pending"))
+                        pending_queued += 1
+                    else:
+                        leftovers.append(face)
+                        leftover_vecs.append(arr.tolist())
+        else:
+            decoded_faces: list[tuple[dict[str, Any], list[float]]] = []
+            for face in unassigned:
+                vec = decode_embedding(face.get("embedding"))
+                if vec:
+                    decoded_faces.append((face, vec))
+            if not decoded_faces:
+                continue
+            for face, vec in decoded_faces:
+                best_pid = None
+                best_dist = 2.0
+                for pid, pvec, _is_named in kind_protos:
+                    if len(pvec) != len(vec):
+                        continue
+                    d = cosine_distance(vec, pvec)
+                    if d < best_dist:
+                        best_dist = d
+                        best_pid = pid
+                if best_pid is not None and best_dist <= eff_thresh:
+                    batch_updates.append((face["id"], best_pid, "auto"))
+                    dirty_person_ids.add(best_pid)
+                    auto_matched += 1
+                elif best_pid is not None and best_dist <= eff_pending:
+                    batch_updates.append((face["id"], best_pid, "pending"))
+                    pending_queued += 1
+                else:
+                    leftovers.append(face)
+                    leftover_vecs.append(vec)
+
+        if batch_updates:
+            database.set_face_assignments_batch(batch_updates)
 
         # 2. Cluster leftovers via DBSCAN (strict eps to avoid false merges).
         if len(leftovers) >= min_cluster:
@@ -1540,6 +1605,7 @@ def match_and_cluster_library(database, cfg) -> dict[str, int]:
             for idx, lbl in enumerate(labels):
                 if lbl >= 0:
                     grouped.setdefault(lbl, []).append(idx)
+            cluster_updates: list[tuple[int, int | None, str]] = []
             for member_indices in grouped.values():
                 member_faces = [leftovers[i] for i in member_indices]
                 member_vecs = [leftover_vecs[i] for i in member_indices]
@@ -1558,12 +1624,19 @@ def match_and_cluster_library(database, cfg) -> dict[str, int]:
                     centroid=encode_embedding(centroid),
                 )
                 for mf in member_faces:
-                    database.set_face_assignment(mf["id"], new_pid, status="auto")
+                    cluster_updates.append((mf["id"], new_pid, "auto"))
                 clusters_created += 1
+            if cluster_updates:
+                database.set_face_assignments_batch(cluster_updates)
 
-    # Refresh centroids after batch updates.
-    for p in database.all_people_raw():
-        recompute_person_centroid(database, p["id"])
+    # Refresh centroids in one batch for people whose confirmed face set changed.
+    if dirty_person_ids:
+        refreshed = database.confirmed_face_embeddings_by_person()
+        centroid_updates: list[tuple[int, bytes | None]] = []
+        for pid in dirty_person_ids:
+            blobs = refreshed.get(pid) or []
+            centroid_updates.append((pid, encode_embedding(_centroid_from_blobs(blobs))))
+        database.update_person_centroids_batch(centroid_updates)
 
     return {
         "auto_matched": auto_matched,

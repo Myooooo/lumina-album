@@ -12,6 +12,7 @@ import logging
 from typing import Any
 
 from .db import Database
+from .paths import canonical_path
 from .volume import volume_identity
 
 logger = logging.getLogger(__name__)
@@ -50,12 +51,13 @@ def repair_pairing_identities(db: Database) -> dict[str, int]:
         current = pairings[0]
         if current.get("volume_key"):
             continue
-        identity = volume_identity(current["source"])
+        canonical_source = canonical_path(current["source"]) or current["source"]
+        identity = volume_identity(canonical_source)
         if identity is None:
             continue
         db.upsert_card_album(
             folder,
-            current["source"],
+            canonical_source,
             current.get("volume"),
             f"{identity.key}:{identity.source}",
         )
@@ -65,11 +67,3 @@ def repair_pairing_identities(db: Database) -> dict[str, int]:
         )
 
     return report
-
-
-def run_pairing_repairs(db: Database) -> dict[str, object]:
-    if not needs_pairing_repair(db):
-        return {}
-    report = repair_pairing_identities(db)
-    db.set_meta(PAIRING_REPAIR_KEY, PAIRING_REPAIR_VERSION)
-    return {"card_pairings": report}

@@ -6,7 +6,10 @@ import json
 import logging
 import sqlite3
 import threading
+import weakref
 from collections.abc import Sequence
+
+_SQLITE_HAS_RETURNING = sqlite3.sqlite_version_info >= (3, 35, 0)
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
@@ -234,8 +237,24 @@ class Database:
         self._local = threading.local()
         self._connections: list[sqlite3.Connection] = []
         self._connections_lock = threading.Lock()
+        self._finalizer = weakref.finalize(
+            self, self._close_connections_list, self._connections, self._connections_lock
+        )
         Path(path).parent.mkdir(parents=True, exist_ok=True)
         self.init()
+
+    @staticmethod
+    def _close_connections_list(
+        connections_ref: list[sqlite3.Connection], lock: threading.Lock
+    ) -> None:
+        with lock:
+            conns = list(connections_ref)
+            connections_ref.clear()
+        for conn in conns:
+            try:
+                sqlite3.Connection.close(conn)
+            except sqlite3.Error:
+                pass
 
     def __enter__(self) -> Database:  # noqa: PYI034 - Self needs typing_extensions
         return self
@@ -251,6 +270,8 @@ class Database:
             conn.execute("PRAGMA journal_mode=WAL")
             conn.execute("PRAGMA foreign_keys=ON")
             conn.execute("PRAGMA synchronous=NORMAL")
+            conn.execute("PRAGMA cache_size=-16000")
+            conn.execute("PRAGMA temp_store=MEMORY")
             self._local.conn = conn
             with self._connections_lock:
                 self._connections.append(conn)
@@ -542,8 +563,7 @@ class Database:
         with self._lock:
             conn = self._connect()
             try:
-                conn.execute(
-                    """
+                sql = """
                     INSERT INTO photos
                         (path, original_path, folder, filename, size, width, height, thumb_path,
                          proxy_path, dimensions, location, exif, captured_at, capture_year,
@@ -592,61 +612,66 @@ class Database:
                         play_path=excluded.play_path,
                         play_state=excluded.play_state,
                         live_path=excluded.live_path
-                    """,
-                    {
-                        "path": record["path"],
-                        "original_path": record.get("original_path"),
-                        "folder": record.get("folder", ""),
-                        "filename": record.get("filename", Path(record["path"]).name),
-                        "size": record.get("size", 0),
-                        "width": record.get("width"),
-                        "height": record.get("height"),
-                        "thumb_path": record.get("thumb_path"),
-                        "proxy_path": record.get("proxy_path"),
-                        "dimensions": json.dumps(
-                            record.get("dimensions") or {}, ensure_ascii=False
-                        )
-                        if isinstance(record.get("dimensions"), dict)
-                        else record.get("dimensions"),
-                        "location": record.get("location"),
-                        "exif": json.dumps(record.get("exif") or {}, ensure_ascii=False)
-                        if isinstance(record.get("exif"), dict)
-                        else record.get("exif"),
-                        "captured_at": captured_at,
-                        "capture_year": capture_year,
-                        "phash": record.get("phash"),
-                        "score": record.get("score"),
-                        "tags": json.dumps(record.get("tags") or [], ensure_ascii=False)
-                        if isinstance(record.get("tags"), (list, tuple, dict))
-                        else record.get("tags"),
-                        "reason": record.get("reason"),
-                        "title": record.get("title"),
-                        "raw_path": record.get("raw_path"),
-                        "model": record.get("model"),
-                        "analyzed_at": record.get("analyzed_at"),
-                        "status": record.get("status", "pending"),
-                        "favorite": record.get("favorite", 0),
-                        "geocoded": 1 if record.get("geocoded") else 0,
-                        "error": record.get("error"),
-                        "created_at": record.get("created_at", now),
-                        "media_kind": record.get("media_kind") or "photo",
-                        "duration_ms": record.get("duration_ms"),
-                        "video_info": json.dumps(
-                            record.get("video_info") or {}, ensure_ascii=False
-                        )
-                        if isinstance(record.get("video_info"), dict)
-                        else record.get("video_info"),
-                        "clip_path": record.get("clip_path"),
-                        "play_path": record.get("play_path"),
-                        "play_state": record.get("play_state"),
-                        "live_path": record.get("live_path"),
-                    },
-                )
+                    """
+                if _SQLITE_HAS_RETURNING:
+                    sql += " RETURNING id"
+                params = {
+                    "path": record["path"],
+                    "original_path": record.get("original_path"),
+                    "folder": record.get("folder", ""),
+                    "filename": record.get("filename", Path(record["path"]).name),
+                    "size": record.get("size", 0),
+                    "width": record.get("width"),
+                    "height": record.get("height"),
+                    "thumb_path": record.get("thumb_path"),
+                    "proxy_path": record.get("proxy_path"),
+                    "dimensions": json.dumps(
+                        record.get("dimensions") or {}, ensure_ascii=False
+                    )
+                    if isinstance(record.get("dimensions"), dict)
+                    else record.get("dimensions"),
+                    "location": record.get("location"),
+                    "exif": json.dumps(record.get("exif") or {}, ensure_ascii=False)
+                    if isinstance(record.get("exif"), dict)
+                    else record.get("exif"),
+                    "captured_at": captured_at,
+                    "capture_year": capture_year,
+                    "phash": record.get("phash"),
+                    "score": record.get("score"),
+                    "tags": json.dumps(record.get("tags") or [], ensure_ascii=False)
+                    if isinstance(record.get("tags"), (list, tuple, dict))
+                    else record.get("tags"),
+                    "reason": record.get("reason"),
+                    "title": record.get("title"),
+                    "raw_path": record.get("raw_path"),
+                    "model": record.get("model"),
+                    "analyzed_at": record.get("analyzed_at"),
+                    "status": record.get("status", "pending"),
+                    "favorite": record.get("favorite", 0),
+                    "geocoded": 1 if record.get("geocoded") else 0,
+                    "error": record.get("error"),
+                    "created_at": record.get("created_at", now),
+                    "media_kind": record.get("media_kind") or "photo",
+                    "duration_ms": record.get("duration_ms"),
+                    "video_info": json.dumps(
+                        record.get("video_info") or {}, ensure_ascii=False
+                    )
+                    if isinstance(record.get("video_info"), dict)
+                    else record.get("video_info"),
+                    "clip_path": record.get("clip_path"),
+                    "play_path": record.get("play_path"),
+                    "play_state": record.get("play_state"),
+                    "live_path": record.get("live_path"),
+                }
+                cursor = conn.execute(sql, params)
+                row = cursor.fetchone() if _SQLITE_HAS_RETURNING else None
                 conn.commit()
-                row = conn.execute(
+                if row is not None:
+                    return int(row["id"])
+                fallback = conn.execute(
                     "SELECT id FROM photos WHERE path=?", (record["path"],)
                 ).fetchone()
-                return int(row["id"]) if row else 0
+                return int(fallback["id"]) if fallback else 0
             finally:
                 conn.close()
 
@@ -789,36 +814,28 @@ class Database:
                 clauses.append(f"folder NOT IN ({placeholders})")
                 params.extend(cleaned_ex)
         where = "WHERE " + " AND ".join(clauses) if clauses else ""
-        and_clause = " AND " if where else " WHERE "
-        active_clause = (
-            f"{where}{and_clause}status != 'deleted'"
-            if where
-            else "WHERE status != 'deleted'"
-        )
         with self._lock:
             conn = self._connect()
             try:
-                total = conn.execute(
-                    f"SELECT COUNT(*) c FROM photos {active_clause}", params
-                ).fetchone()["c"]
-                analyzed = conn.execute(
-                    f"SELECT COUNT(*) c FROM photos {active_clause} AND status='analyzed'",
+                row = conn.execute(
+                    f"""
+                    SELECT
+                        COALESCE(SUM(CASE WHEN status != 'deleted' THEN 1 ELSE 0 END), 0) AS total,
+                        COALESCE(SUM(CASE WHEN status = 'analyzed' THEN 1 ELSE 0 END), 0) AS analyzed,
+                        COALESCE(SUM(CASE WHEN status != 'deleted' AND favorite = 1 THEN 1 ELSE 0 END), 0) AS favorite,
+                        COALESCE(SUM(CASE WHEN status = 'deleted' THEN 1 ELSE 0 END), 0) AS deleted
+                    FROM photos {where}
+                    """,
                     params,
-                ).fetchone()["c"]
-                favorite = conn.execute(
-                    f"SELECT COUNT(*) c FROM photos {active_clause} AND favorite=1",
-                    params,
-                ).fetchone()["c"]
-                deleted = conn.execute(
-                    f"SELECT COUNT(*) c FROM photos {where}{and_clause}status='deleted'",
-                    params,
-                ).fetchone()["c"]
+                ).fetchone()
+                total = int(row["total"])
+                analyzed = int(row["analyzed"])
                 return {
-                    "total": int(total),
-                    "analyzed": int(analyzed),
-                    "pending": int(total - analyzed),
-                    "favorite": int(favorite),
-                    "deleted": int(deleted),
+                    "total": total,
+                    "analyzed": analyzed,
+                    "pending": total - analyzed,
+                    "favorite": int(row["favorite"]),
+                    "deleted": int(row["deleted"]),
                 }
             finally:
                 conn.close()
@@ -1695,7 +1712,12 @@ class Database:
         exclude_folders: Sequence[str] | None = None,
     ) -> list[str]:
         """Return all distinct tags for a folder (or across all visible folders)."""
-        clauses = ["status != 'deleted'"]
+        clauses = [
+            "status != 'deleted'",
+            "tags IS NOT NULL",
+            "tags != ''",
+            "tags != '[]'",
+        ]
         params: list[Any] = []
         f_clauses, f_params = self._folder_filter_clauses(folder, exclude_folders)
         clauses.extend(f_clauses)
@@ -1706,11 +1728,9 @@ class Database:
             conn = self._connect()
             try:
                 rows = conn.execute(
-                    f"SELECT tags FROM photos {where}", params
+                    f"SELECT DISTINCT tags FROM photos {where}", params
                 ).fetchall()
                 for row in rows:
-                    if not row["tags"]:
-                        continue
                     try:
                         tags = json.loads(row["tags"])
                     except (TypeError, ValueError):
@@ -2461,6 +2481,59 @@ class Database:
                 conn.execute(
                     "UPDATE faces SET person_id=?, status=?, updated_at=? WHERE id=?",
                     (person_id, status, utc_now(), int(face_id)),
+                )
+                conn.commit()
+            finally:
+                conn.close()
+
+    def set_face_assignments_batch(
+        self, assignments: Sequence[tuple[int, int | None, str]]
+    ) -> None:
+        """Apply many ``(face_id, person_id, status)`` updates in one transaction."""
+        if not assignments:
+            return
+        now = utc_now()
+        with self._lock:
+            conn = self._connect()
+            try:
+                conn.executemany(
+                    "UPDATE faces SET person_id=?, status=?, updated_at=? WHERE id=?",
+                    [(pid, status, now, int(fid)) for fid, pid, status in assignments],
+                )
+                conn.commit()
+            finally:
+                conn.close()
+
+    def confirmed_face_embeddings_by_person(self) -> dict[int, list[bytes]]:
+        """Return ``{person_id: [embedding_bytes, ...]}`` in a single scan."""
+        grouped: dict[int, list[bytes]] = {}
+        with self._lock:
+            conn = self._connect()
+            try:
+                rows = conn.execute(
+                    "SELECT person_id, embedding FROM faces "
+                    "WHERE person_id IS NOT NULL AND status IN ('manual', 'auto') "
+                    "AND embedding IS NOT NULL"
+                ).fetchall()
+                for r in rows:
+                    grouped.setdefault(int(r["person_id"]), []).append(r["embedding"])
+                return grouped
+            finally:
+                conn.close()
+
+    def update_person_centroids_batch(
+        self, updates: Sequence[tuple[int, bytes | None]]
+    ) -> None:
+        """Persist many ``(person_id, centroid_bytes)`` updates in one transaction."""
+        if not updates:
+            return
+        now = utc_now()
+        with self._lock:
+            conn = self._connect()
+            try:
+                conn.executemany(
+                    "UPDATE people SET centroid=?, updated_at=? WHERE id=?",
+                    [(blob, now, int(pid)) for pid, blob in updates],
                 )
                 conn.commit()
             finally:

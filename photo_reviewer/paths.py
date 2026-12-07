@@ -10,22 +10,70 @@ path to the on-disk spelling so every stored path compares equal.
 from __future__ import annotations
 
 import os
+import sys
+
+try:
+    import fcntl
+except ImportError:  # pragma: no cover - Windows
+    fcntl = None  # type: ignore[assignment]
+
+_DARWIN_F_GETPATH = getattr(fcntl, "F_GETPATH", None) if fcntl is not None else None
+
+
+def _darwin_canonical_case(resolved: str) -> str:
+    """Resolve the on-disk casing of ``resolved`` on macOS case-insensitive APFS.
+
+    ``os.path.realpath`` resolves symlinks on macOS but leaves the caller's
+    casing intact (e.g. ``/USERS/...`` stays uppercase). Opening the longest
+    existing ancestor and querying ``F_GETPATH`` returns the canonical kernel
+    spelling in one syscall without scanning directories.
+    """
+    if sys.platform != "darwin" or _DARWIN_F_GETPATH is None or not resolved:
+        return resolved
+    current = resolved
+    tail: list[str] = []
+    while current:
+        if os.path.exists(current):
+            try:
+                fd = os.open(current, os.O_RDONLY)
+            except OSError:
+                return resolved
+            try:
+                buf = fcntl.fcntl(fd, _DARWIN_F_GETPATH, b"\x00" * 1024)
+            except OSError:
+                return resolved
+            finally:
+                os.close(fd)
+            actual = buf.split(b"\x00", 1)[0].decode(
+                sys.getfilesystemencoding() or "utf-8", errors="surrogateescape"
+            )
+            if not tail:
+                return actual
+            return os.path.join(actual, *reversed(tail))
+        parent, name = os.path.split(current)
+        if parent == current:
+            return resolved
+        if name:
+            tail.append(name)
+        current = parent
+    return resolved
 
 
 def canonical_path(path: str | None) -> str:
     """Return the canonical absolute form of ``path``.
 
-    The result is what ``os.path.realpath`` reports on this filesystem, which
-    normalises the case of every existing component on Windows. Non-existent
-    paths (trash entries, deleted originals) are still resolved lexically, so
-    the function is safe to call on paths that are not on disk.
+    The result is what ``os.path.realpath`` reports on this filesystem, plus
+    on-disk case normalisation on Windows and macOS APFS. Non-existent paths
+    (trash entries, deleted originals) still resolve their existing prefix
+    canonically and keep the remaining tail lexically.
     """
     if not path:
         return ""
     expanded = os.path.expanduser(str(path).strip())
     if not expanded:
         return ""
-    return os.path.realpath(os.path.abspath(expanded))
+    resolved = os.path.realpath(os.path.abspath(expanded))
+    return _darwin_canonical_case(resolved)
 
 
 def canonical_folder(path: str | None) -> str:

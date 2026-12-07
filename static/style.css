@@ -486,10 +486,6 @@ svg {
   color: #ffffff;
 }
 
-.btn:active {
-  transform: scale(0.97);
-}
-
 .btn.primary {
   background: linear-gradient(135deg, #b8815a, #9c6743);
   border-color: transparent;
@@ -684,12 +680,6 @@ svg {
   font-size: 12.5px;
   color: var(--muted);
   letter-spacing: var(--tracking-label);
-}
-
-.stat:hover {
-  background: #ffffff;
-  border-color: var(--border-strong);
-  box-shadow: var(--shadow-soft);
 }
 
 .stat:hover svg { color: var(--primary); }
@@ -1344,7 +1334,6 @@ select {
   top: 42px;
 }
 
-
 /* Favorite Heart Floating Button on Card */
 .favorite-btn {
   position: absolute;
@@ -1983,17 +1972,6 @@ select {
 }
 
 /* ---------- Immersive Lightbox Preview Modal ---------- */
-.preview-content {
-  max-width: 1360px;
-  width: 96vw;
-  padding: 30px 34px;
-}
-
-.preview-body {
-  display: flex;
-  gap: 28px;
-  margin-top: 8px;
-}
 
 .preview-media-col {
   /* The picture and the label share the dialog 3:2. */
@@ -2423,24 +2401,6 @@ select {
 }
 
 /* ---------- Settings: video block ---------- */
-.settings-subtitle {
-  margin: 22px 0 0;
-  font-size: 14.5px;
-  font-weight: 600;
-  color: var(--text);
-  letter-spacing: .01em;
-}
-
-.settings-subtitle::before {
-  content: "";
-  display: inline-block;
-  width: 3px;
-  height: 13px;
-  margin-right: 8px;
-  border-radius: 2px;
-  background: var(--primary);
-  vertical-align: -1px;
-}
 
 /* ---------- Settings: switches ----------
    A checkbox in a settings list is a state, not a task, and iOS draws that kind
@@ -3077,9 +3037,6 @@ select {
   box-shadow: 0 14px 34px rgba(38, 25, 12, 0.25);
 }
 
-.preview-side-btn.prev { left: 24px; }
-.preview-side-btn.next { right: 24px; }
-
 /* Image slide animations (pure transform + opacity, zero blur overhead) */
 .preview-switch-left {
   animation: previewSwitchLeft 180ms var(--ease-out) both;
@@ -3218,7 +3175,6 @@ select {
   text-align: center;
   font-size: 13.5px;
 }
-
 
 /* ---------- Folder History Dropdown ---------- */
 /* Anchored to the input wrapper, so it is exactly as wide as the path field
@@ -3509,9 +3465,6 @@ select {
 }
 
 /* ---------- Settings dialog: tabbed ---------- */
-.settings-content { max-width: 720px; }
-
-.settings-pane { margin-top: 4px; }
 
 /* Replayed every time a tab is opened: the pane goes from display:none to
    displayed, so the animation restarts on its own without JS bookkeeping. */
@@ -3588,8 +3541,6 @@ select {
 .settings-tab .tab-label { display: inline-block; }
 
 .settings-tab:hover { color: var(--text-secondary); }
-.settings-tab:active { transform: scale(0.97); }
-.settings-tab svg { width: 15px; height: 15px; }
 
 .settings-tab.active {
   color: var(--primary-dark);
@@ -3684,10 +3635,6 @@ select {
   font-size: 13px;
   font-weight: 600;
   color: var(--text-secondary);
-}
-
-.prompt-editor textarea {
-  min-height: 204px;
 }
 
 .prompt-preset-row {
@@ -4048,7 +3995,6 @@ select {
 .toast.error { border-left-color: var(--danger); }
 .toast.info { border-left-color: var(--primary); }
 .toast.warning { border-left-color: var(--maybe); }
-.toast.removing { animation: toastOut 150ms var(--ease-out) both; }
 
 @keyframes toastIn {
   from { opacity: 0; transform: translateX(16px) scale(0.975); }
@@ -4356,7 +4302,7 @@ select {
   .card-status.state-connected::before, .folder-history, .folder-history-item,
   .custom-select-menu, .custom-select-menu.is-dropup, .settings-pane, .card-pending-dot, .toast,
   .back-to-top, .back-to-top-ring, .back-to-top .btn-icon,
-  .live-badge, .live-badge-chip,
+  .live-badge,
   .preview-sound-btn, .preview-video-pause,
   .footprints-map-wrap, .footprints-map-drawer, .fp-map-error-banner,
   .fp-map-pin, .fp-map-tile, .place-picker-card, .place-geocode-item {
@@ -4646,10 +4592,6 @@ select {
 
 .view-tab:hover svg {
   color: var(--primary);
-}
-
-.view-tab:active {
-  transform: scale(0.97);
 }
 
 .view-tab.is-active {
@@ -5785,9 +5727,6 @@ body:not([data-view="album"]) .topbar {
 }
 
 /* Maximized Photo Display Area in #previewModal (All Themes) */
-#previewModal {
-  padding: 10px 14px;
-}
 
 .preview-content {
   max-width: 97vw;
@@ -6280,10 +6219,6 @@ body[data-theme="paper"] .page-view {
 }
 
 /* Editorial Masthead & Notebook Index Tabs */
-body[data-theme="paper"] .topbar {
-  background-image: linear-gradient(180deg, rgba(255, 253, 248, 0.52), rgba(248, 243, 234, 0.36));
-  border-bottom: 1px solid var(--paper-hairline);
-}
 
 body[data-theme="paper"] .brand h1 {
   font-size: 23px;
@@ -6351,16 +6286,6 @@ body[data-theme="paper"] .search-capsule {
   background: var(--paper-cotton);
   border-color: var(--border);
   border-radius: var(--radius-md);
-}
-
-body[data-theme="paper"] .search-capsule .search-mode-segment .custom-select-trigger {
-  background: rgba(235, 225, 209, 0.55);
-}
-
-body[data-theme="paper"] .search-capsule .search-submit-btn {
-  background: var(--paper-kraft);
-  color: var(--ink-ochre);
-  border: 1px solid rgba(156, 98, 60, 0.22);
 }
 
 body[data-theme="paper"] .search-capsule .search-submit-btn:hover {
@@ -6859,12 +6784,6 @@ body[data-theme="paper"] .dup-keep-badge {
 }
 
 /* Unified Stationery Modals, Toasts & Floating Chrome */
-body[data-theme="paper"] .modal-content {
-  background: var(--paper-cotton);
-  border-radius: var(--radius-xl);
-  border: 1px solid rgba(154, 136, 114, 0.36);
-  box-shadow: var(--shadow-modal), inset 0 1px 0 rgba(255, 255, 255, 0.95);
-}
 
 body[data-theme="paper"] .modal-content::before {
   height: 2px;
@@ -6878,11 +6797,6 @@ body[data-theme="paper"] .modal-content::before {
     transparent 10px
   );
   opacity: 0.45;
-}
-
-body[data-theme="paper"] .settings-tabs {
-  background: rgba(235, 225, 209, 0.65);
-  border: 1px solid var(--paper-hairline);
 }
 
 body[data-theme="paper"] .settings-tab-ink {
@@ -7017,7 +6931,6 @@ body[data-theme="vintage"] .prompt-custom-option.active {
 }
 
 /* 35mm Analog Film Photo Cards */
-
 
 body[data-theme="vintage"] .tape {
   display: none;
@@ -7179,28 +7092,6 @@ body[data-theme="vintage"] .preview-quote-card {
   border-color: rgba(214, 184, 148, 0.18);
   border-left-color: var(--primary);
   color: #efe5d8;
-}
-
-body[data-theme="vintage"] .spec-badge,
-body[data-theme="vintage"] .dimension-section,
-body[data-theme="vintage"] .settings-danger-row,
-body[data-theme="vintage"] .prompt-editor,
-body[data-theme="vintage"] .export-choice,
-body[data-theme="vintage"] .theme-option,
-body[data-theme="vintage"] .import-preview,
-body[data-theme="vintage"] .dir-list,
-body[data-theme="vintage"] .hidden-folders-list,
-body[data-theme="vintage"] .confirm-check,
-body[data-theme="vintage"] .duplicates-toolbar,
-body[data-theme="vintage"] .dup-group,
-body[data-theme="vintage"] .dup-card,
-body[data-theme="vintage"] .footprint-card,
-body[data-theme="vintage"] .toast,
-body[data-theme="vintage"] .back-to-top,
-body[data-theme="vintage"] .preview-side-btn {
-  background: #241d17;
-  border-color: var(--border);
-  color: var(--text);
 }
 
 body[data-theme="vintage"] .dimension-bar {
@@ -7683,16 +7574,6 @@ body[data-theme="classic"] .footprint-city {
 
 /* Controls inside .topbar / .album-sticky-bar inherit their parent's single
    frosted layer — no nested backdrop-filter passes! */
-body[data-theme="classic"] .view-switcher {
-  background: rgba(255, 255, 255, 0.56);
-  border: 1px solid rgba(255, 255, 255, 0.78);
-  box-shadow: 0 2px 8px rgba(38, 31, 25, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.88);
-}
-
-body[data-theme="classic"] .view-ink {
-  background: rgba(255, 255, 255, 0.96);
-  box-shadow: 0 2px 10px rgba(38, 31, 25, 0.1), inset 0 1px 0 #ffffff;
-}
 
 body[data-theme="classic"] :where(.btn:not(.primary):not(.danger):not(.search-submit-btn):not(.card-status):not(.active)),
 body[data-theme="classic"] .force-label,
@@ -7716,13 +7597,6 @@ body[data-theme="classic"] .stat:hover {
   box-shadow: 0 4px 14px rgba(38, 31, 25, 0.08), inset 0 1px 0 #ffffff;
 }
 
-body[data-theme="classic"] .polaroid-card.is-video .btn.small {
-  background: rgba(247, 239, 228, 0.1);
-  border-color: rgba(226, 204, 178, 0.2);
-  color: #dfd3c5;
-  box-shadow: none;
-}
-
 body[data-theme="classic"] .polaroid-card.is-video .btn.small:hover {
   background: rgba(247, 239, 228, 0.2);
   border-color: rgba(226, 204, 178, 0.34);
@@ -7730,103 +7604,15 @@ body[data-theme="classic"] .polaroid-card.is-video .btn.small:hover {
   box-shadow: none;
 }
 
-body[data-theme="classic"] .polaroid-card.is-video .btn.small.danger {
-  background: rgba(217, 83, 79, 0.12);
-  border-color: rgba(217, 83, 79, 0.36);
-  color: #f0a19c;
-}
-
 body[data-theme="classic"] .polaroid-card.is-video .btn.small.danger:hover {
   background: rgba(217, 83, 79, 0.28);
   color: #ffe8e6;
-}
-
-body[data-theme="classic"] .btn.primary {
-  background: linear-gradient(135deg, #b8815a, #9c6743);
-  border-color: rgba(136, 88, 53, 0.28);
-  color: #ffffff;
-  box-shadow: 0 4px 14px var(--primary-glow), inset 0 1px 0 rgba(255, 255, 255, 0.24);
-}
-
-body[data-theme="classic"] .btn.primary:hover:not(:disabled) {
-  background: linear-gradient(135deg, #c68e66, #a87049);
-  border-color: rgba(136, 88, 53, 0.35);
-  color: #ffffff;
-  box-shadow: 0 6px 18px rgba(174, 118, 78, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.3);
-}
-
-body[data-theme="classic"] .btn.danger {
-  background: rgba(255, 255, 255, 0.82);
-  border-color: rgba(194, 89, 83, 0.28);
-  color: var(--danger);
-  box-shadow: 0 1px 2px rgba(38, 31, 25, 0.04), inset 0 1px 0 rgba(255, 255, 255, 0.9);
-}
-
-body[data-theme="classic"] .btn.danger:hover:not(:disabled) {
-  background: var(--danger);
-  border-color: transparent;
-  color: #ffffff;
-  box-shadow: 0 4px 14px rgba(194, 89, 83, 0.28);
-}
-
-body[data-theme="classic"] .modal-actions .btn.danger,
-body[data-theme="classic"] .modal-actions .btn.primary.danger {
-  background: var(--danger);
-  border-color: transparent;
-  color: #ffffff;
-  box-shadow: 0 4px 14px rgba(194, 89, 83, 0.28);
-}
-
-body[data-theme="classic"] .modal-actions .btn.danger:hover:not(:disabled),
-body[data-theme="classic"] .modal-actions .btn.primary.danger:hover:not(:disabled) {
-  background: #b84f49;
-  color: #ffffff;
-}
-
-body[data-theme="classic"] .search-capsule .search-submit-btn {
-  background: var(--primary-light);
-  color: var(--primary-dark);
-  border-color: transparent;
-  box-shadow: none;
-}
-
-body[data-theme="classic"] .search-capsule .search-submit-btn:hover {
-  background: var(--primary);
-  color: #fff8ef;
-  box-shadow: 0 2px 8px var(--primary-glow);
-}
-
-body[data-theme="classic"] .selection-bar .btn {
-  background: rgba(255, 255, 255, 0.14);
-  border-color: transparent;
-  color: #ffffff;
-  box-shadow: none;
 }
 
 body[data-theme="classic"] .selection-bar .btn:hover {
   background: rgba(255, 255, 255, 0.24);
   color: #ffffff;
   box-shadow: none;
-}
-
-body[data-theme="classic"] .selection-bar .btn.danger,
-body[data-theme="classic"] .duplicates-actions .btn.danger {
-  background: rgba(217, 83, 79, 0.88);
-  border-color: transparent;
-  color: #ffffff;
-  box-shadow: none;
-}
-
-body[data-theme="classic"] .selection-bar .btn.danger:hover:not(:disabled),
-body[data-theme="classic"] .duplicates-actions .btn.danger:hover:not(:disabled) {
-  background: rgba(217, 83, 79, 1);
-  color: #ffffff;
-}
-
-body[data-theme="classic"] .stat.active {
-  background: #ffffff;
-  border-color: rgba(174, 118, 78, 0.45);
-  box-shadow: 0 0 0 2px rgba(174, 118, 78, 0.16), 0 4px 12px rgba(38, 31, 25, 0.06);
 }
 
 /* GPU-Fast Apple Specular Glass Cards (zero backdrop-filter per card!) */
@@ -7842,34 +7628,10 @@ body[data-theme="classic"] .tape {
   display: none;
 }
 
-body[data-theme="classic"] .polaroid-card:not(.is-video) .polaroid-inner {
-  background: linear-gradient(155deg, rgba(255, 255, 255, 0.92) 0%, rgba(252, 249, 244, 0.84) 100%);
-  border: 1px solid rgba(255, 255, 255, 0.88);
-  border-radius: 16px;
-  padding: 10px 10px 14px;
-  box-shadow:
-    0 6px 20px rgba(38, 31, 25, 0.055),
-    0 1px 2px rgba(38, 31, 25, 0.04),
-    inset 0 1px 0 #ffffff;
-}
-
-body[data-theme="classic"] .polaroid-card:not(.is-video):hover .polaroid-inner {
-  background: linear-gradient(155deg, #ffffff 0%, rgba(255, 253, 250, 0.94) 100%);
-  border-color: #ffffff;
-  box-shadow:
-    0 16px 36px rgba(38, 31, 25, 0.11),
-    0 3px 10px rgba(38, 31, 25, 0.05),
-    inset 0 1px 0 #ffffff;
-}
-
 body[data-theme="classic"] .polaroid-card:not(.is-video) .polaroid-photo-frame {
   aspect-ratio: 4 / 3;
   border-radius: 10px;
   box-shadow: inset 0 0 0 1px rgba(38, 31, 25, 0.06);
-}
-
-body[data-theme="classic"] .polaroid-card.is-video .polaroid-inner {
-  border-radius: 16px;
 }
 
 body[data-theme="classic"] .polaroid-card.is-video .polaroid-photo-frame {
@@ -7895,11 +7657,6 @@ body[data-theme="classic"] .polaroid-card.is-video .photo-title {
   color: #f5efe7;
 }
 
-body[data-theme="classic"] .card-meta-row {
-  justify-content: flex-start;
-  padding: 0 4px;
-}
-
 body[data-theme="classic"] .photo-location {
   justify-content: flex-start;
   text-align: left;
@@ -7921,18 +7678,6 @@ body[data-theme="classic"] .classic-icon {
   display: none;
 }
 
-body[data-theme="classic"] .back-tags,
-body[data-theme="classic"] .score-pills {
-  justify-content: flex-start;
-  padding: 0 4px;
-}
-
-body[data-theme="classic"] .tag {
-  background: rgba(125, 95, 65, 0.07);
-  border: 1px solid rgba(125, 95, 65, 0.09);
-  color: var(--text-secondary);
-}
-
 body[data-theme="classic"] .card-actions {
   border-top: 1px solid rgba(125, 95, 65, 0.1);
   padding-left: 4px;
@@ -7940,17 +7685,6 @@ body[data-theme="classic"] .card-actions {
 }
 
 /* Real frosted glass strictly on single open modal / lightbox surfaces */
-body[data-theme="classic"] .modal-content,
-body[data-theme="classic"] .preview-content {
-  background: rgba(255, 253, 250, 0.86);
-  backdrop-filter: blur(24px) saturate(1.4);
-  -webkit-backdrop-filter: blur(24px) saturate(1.4);
-  border: 1px solid rgba(255, 255, 255, 0.84);
-  box-shadow:
-    0 32px 80px rgba(28, 22, 16, 0.22),
-    0 8px 24px rgba(28, 22, 16, 0.08),
-    inset 0 1px 0 rgba(255, 255, 255, 0.95);
-}
 
 body[data-theme="classic"] .preview-quote-card {
   font-family: var(--font-classic-sans);
@@ -7960,19 +7694,6 @@ body[data-theme="classic"] .preview-quote-card {
   border: 1px solid rgba(125, 95, 65, 0.12);
   border-left: 3px solid var(--primary);
   border-radius: 10px;
-}
-
-body[data-theme="classic"] .footprint-card,
-body[data-theme="classic"] .dup-group,
-body[data-theme="classic"] .dup-card,
-body[data-theme="classic"] .empty-state-card {
-  background: linear-gradient(155deg, rgba(255, 255, 255, 0.9) 0%, rgba(252, 249, 244, 0.82) 100%);
-  border-color: rgba(255, 255, 255, 0.84);
-  box-shadow: 0 6px 20px rgba(38, 31, 25, 0.055), inset 0 1px 0 #ffffff;
-}
-
-body[data-theme="classic"] .footprint-card {
-  border-radius: 16px;
 }
 
 body[data-theme="classic"] .footprint-shot {
@@ -8006,12 +7727,6 @@ body[data-theme="paper"] {
 }
 
 /* Visible warm tactile cotton paper fiber grain overlay */
-body[data-theme="paper"]::before {
-  opacity: 0.18;
-  z-index: 90;
-  mix-blend-mode: multiply;
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.5'/%3E%3C/svg%3E");
-}
 
 body[data-theme="paper"] .topbar,
 body[data-theme="paper"] .album-sticky-bar {
@@ -8151,10 +7866,6 @@ body[data-theme="paper"] .search-capsule .search-submit-btn {
   box-shadow: none;
 }
 
-body[data-theme="paper"] .polaroid-card:nth-child(odd) { --rot: -1.2deg; }
-body[data-theme="paper"] .polaroid-card:nth-child(even) { --rot: 1.05deg; }
-body[data-theme="paper"] .polaroid-card:nth-child(3n) { --rot: -0.55deg; }
-
 body[data-theme="paper"] .polaroid-card:not(.is-video) .polaroid-inner {
   background: #fffefb;
   border: 1px solid rgba(120, 102, 78, 0.2);
@@ -8272,29 +7983,11 @@ body[data-theme="vintage"] {
 }
 
 /* Authentic darkroom film grain overlay */
-body[data-theme="vintage"]::before {
-  opacity: 0.16;
-  z-index: 90;
-  mix-blend-mode: overlay;
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.5'/%3E%3C/svg%3E");
-}
 
 body[data-theme="vintage"] .topbar,
 body[data-theme="vintage"] .album-sticky-bar {
   background: rgba(18, 17, 16, 0.94);
   border-bottom: 1px solid rgba(255, 255, 255, 0.12);
-}
-
-body[data-theme="vintage"] .brand h1 {
-  font-family: var(--font-mono), var(--font-serif);
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  color: #f4eee4;
-}
-
-body[data-theme="vintage"] .brand h1 .sub {
-  color: #eb9234;
-  letter-spacing: 0.2em;
 }
 
 body[data-theme="vintage"] .view-switcher,
@@ -8555,24 +8248,10 @@ body[data-theme="vintage"] .polaroid-card:not(.is-video) .polaroid-body {
   background: #171513;
 }
 
-body[data-theme="vintage"] .photo-title {
-  font-family: var(--font-mono), "PingFang SC", monospace;
-  font-size: 15px;
-  font-weight: 700;
-  color: #f2ece1;
-}
-
 body[data-theme="vintage"] .photo-location {
   font-family: var(--font-mono), "PingFang SC", monospace;
   font-size: 11px;
   color: #d9822b;
-}
-
-body[data-theme="vintage"] .photo-comment {
-  font-family: var(--font-sans);
-  font-size: 12.5px;
-  color: #9e9486;
-  line-height: 1.65;
 }
 
 body[data-theme="vintage"] .score-pill.total {
@@ -8660,10 +8339,6 @@ body[data-theme="vintage"] .preview-content {
 .density-btn:hover {
   color: var(--text);
   background: rgba(125, 95, 65, 0.08);
-}
-
-.density-btn:active {
-  transform: scale(0.94);
 }
 
 .density-btn.active {
@@ -8845,13 +8520,6 @@ body[data-density="wall"] .polaroid-card .favorite-btn.active {
 }
 
 /* --- Auto-Collapsing Topbar on Downward Scroll --- */
-.topbar {
-  transition: padding-top 190ms var(--ease-out), padding-bottom 190ms var(--ease-out);
-}
-
-.topbar .view-switcher-row {
-  transition: margin-bottom 190ms var(--ease-out);
-}
 
 .topbar .folder-row {
   max-height: 56px;
@@ -8955,10 +8623,6 @@ body[data-theme="paper"] .specs-badge-grid {
   color: #ffffff;
 }
 
-.toast-action:active {
-  transform: scale(0.95);
-}
-
 body[data-theme="vintage"] .toast-action {
   background: rgba(235, 146, 52, 0.16);
   border-color: rgba(235, 146, 52, 0.45);
@@ -9058,31 +8722,12 @@ body[data-theme="vintage"] .dup-group-compare:hover {
   border: none;
 }
 
-.compare-pickers {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-
 .compare-picker-label {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   font-size: 12px;
   color: var(--muted);
-}
-
-.compare-picker-label select {
-  height: 30px;
-  max-width: 210px;
-  padding: 0 26px 0 9px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background-color: var(--panel-solid);
-  color: var(--text);
-  font-size: 12px;
-  font-family: inherit;
 }
 
 .compare-stage {
@@ -9384,12 +9029,6 @@ body[data-theme="vintage"] .marquee-box {
   box-shadow: 0 1px 0 var(--border);
 }
 
-body[data-theme="vintage"] .shortcut-row kbd {
-  background: #1a1816;
-  border-color: rgba(235, 146, 52, 0.4);
-  color: #eb9234;
-}
-
 /* ==========================================================================
    Card Location Pin SVG & Theme-Matched Lightbox Prev / Next Navigation
    ========================================================================== */
@@ -9506,23 +9145,6 @@ body[data-theme="classic"] .polaroid-card.is-video .photo-location .location-pin
 }
 
 /* 1. Classic: Apple Frosted Glass Orb */
-body[data-theme="classic"] #previewModal .preview-side-btn {
-  border-radius: 50%;
-  background: rgba(255, 253, 249, 0.78);
-  backdrop-filter: blur(18px) saturate(1.4);
-  -webkit-backdrop-filter: blur(18px) saturate(1.4);
-  border: 1px solid rgba(255, 255, 255, 0.85);
-  color: var(--text);
-  box-shadow: 0 8px 24px rgba(28, 22, 16, 0.16), inset 0 1px 0 #ffffff;
-}
-
-body[data-theme="classic"] #previewModal .preview-side-btn:hover {
-  transform: translateY(-50%) scale(1.06);
-  background: rgba(255, 255, 255, 0.96);
-  border-color: #ffffff;
-  color: var(--primary);
-  box-shadow: 0 12px 30px rgba(28, 22, 16, 0.22), inset 0 1px 0 #ffffff;
-}
 
 /* 2. Paper · Stationery: Cotton-Paper Letterpress Tab with Terracotta Offset */
 body[data-theme="paper"] #previewModal .preview-side-btn {
@@ -9639,13 +9261,6 @@ body[data-theme="vintage"] .wall-score {
 }
 
 /* Keep Vintage long-form settings & detail prose in crisp sans-serif */
-body[data-theme="vintage"] .settings-pane,
-body[data-theme="vintage"] .settings-hint,
-body[data-theme="vintage"] .meta-item-row,
-body[data-theme="vintage"] .confirm-content p,
-body[data-theme="vintage"] .export-choice-hint {
-  font-family: var(--font-sans);
-}
 
 /* Theme-Matched ::selection Highlight */
 ::selection {
@@ -9921,18 +9536,6 @@ body[data-theme="classic"] .stat {
   padding: 5px 13px;
 }
 
-body[data-theme="classic"] .stat:hover {
-  background: rgba(255, 255, 255, 0.72);
-  border-color: rgba(255, 255, 255, 0.85);
-  box-shadow: 0 2px 8px rgba(38, 31, 25, 0.05);
-}
-
-body[data-theme="classic"] .stat.active {
-  background: #ffffff;
-  border-color: rgba(174, 118, 78, 0.35);
-  box-shadow: 0 2px 10px rgba(38, 31, 25, 0.08), inset 0 1px 0 #ffffff;
-}
-
 /* ==========================================================================
    P2 Polish: Narrow-Screen Collapsible Filters & Timeline Accessibility
    ========================================================================== */
@@ -10053,11 +9656,6 @@ body[data-theme="vintage"] .force-label input[type="checkbox"] {
   border-radius: 2px;
   background: #121110;
   border-color: rgba(255, 255, 255, 0.24);
-}
-
-body[data-theme="vintage"] .force-label input[type="checkbox"]:checked {
-  background: #eb9234;
-  border-color: #eb9234;
 }
 
 body[data-theme="vintage"] .force-label input[type="checkbox"]:checked::after {
@@ -10612,15 +10210,6 @@ body[data-theme="vintage"] .settings-hint {
   color: #b5aa9a;
 }
 
-body[data-theme="vintage"] .settings-subtitle {
-  color: #f4eee4;
-}
-
-body[data-theme="vintage"] .settings-subtitle::before {
-  background: #eb9234;
-  border-radius: 1px;
-}
-
 body[data-theme="vintage"] .settings-status {
   background: #121110;
   border: 1px dashed #35302a;
@@ -10938,11 +10527,6 @@ body[data-theme="vintage"] .fs-info-overlay {
   box-shadow: 0 14px 36px rgba(0, 0, 0, 0.72);
 }
 
-body[data-theme="vintage"] .fs-info-title {
-  font-family: var(--font-mono), var(--font-sans);
-  color: #f4eee4;
-}
-
 body[data-theme="vintage"] .fs-info-chip {
   border-radius: 2px;
   background: rgba(235, 146, 52, 0.14);
@@ -11120,26 +10704,6 @@ body[data-theme="vintage"][data-density="wall"] .polaroid-card.is-video .polaroi
 }
 
 /* Vintage CJK + Mono breathing room & crisp sans-serif for all long-form copy */
-body[data-theme="vintage"] .btn,
-body[data-theme="vintage"] .tag,
-body[data-theme="vintage"] .view-tab,
-body[data-theme="vintage"] .filter-chip,
-body[data-theme="vintage"] .stat-label {
-  letter-spacing: 0.025em;
-}
-
-body[data-theme="vintage"] .empty-state-desc,
-body[data-theme="vintage"] .footprints-empty-hint,
-body[data-theme="vintage"] .memories-empty-hint,
-body[data-theme="vintage"] .duplicates-empty-hint,
-body[data-theme="vintage"] .export-lede,
-body[data-theme="vintage"] .import-note,
-body[data-theme="vintage"] .duplicates-lede,
-body[data-theme="vintage"] .memories-lede,
-body[data-theme="vintage"] .footprints-lede {
-  font-family: var(--font-sans);
-  letter-spacing: 0.005em;
-}
 
 body[data-theme="classic"] .preview-quote-card {
   letter-spacing: 0.01em;
@@ -11281,40 +10845,7 @@ body[data-theme="vintage"] .people-lede {
   letter-spacing: 0.015em;
 }
 
-.people-header-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.people-filter-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-  margin-bottom: 20px;
-}
-
 /* People kind switcher reuses .view-switcher / .view-ink / .view-tab across all themes. */
-
-.people-scan-status {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 5px 10px 5px 12px;
-  border-radius: 999px;
-  background: var(--primary-light);
-  border: 1px solid var(--border-strong);
-  color: var(--primary-dark);
-  font-size: 12.5px;
-}
-
-.people-scan-status .preview-rendering-ring {
-  border-color: rgba(174, 118, 78, 0.28);
-  border-top-color: var(--primary);
-}
 
 .people-detail-bar {
   display: flex;
@@ -11706,18 +11237,12 @@ body[data-theme="paper"] .person-name-btn {
   font-weight: 400;
 }
 
-
 body[data-theme="paper"] .people-empty {
   background: #fffdf8;
   border-radius: 4px;
 }
 
 /* --- Theme 2: Classic Glass Portraits --- */
-body[data-theme="classic"] .person-card {
-  background: linear-gradient(155deg, rgba(255, 255, 255, 0.88) 0%, rgba(252, 249, 244, 0.78) 100%);
-  border: 1px solid rgba(255, 255, 255, 0.85);
-  border-radius: 18px;
-}
 
 body[data-theme="classic"] .person-name-btn {
   font-family: var(--font-classic-sans);
@@ -11756,7 +11281,6 @@ body[data-theme="vintage"] .person-pet-badge {
   background: #eb9234;
   color: #141210;
 }
-
 
 body[data-theme="vintage"] .people-pending-banner,
 body[data-theme="vintage"] .people-empty {
@@ -12037,10 +11561,6 @@ body[data-theme="vintage"] .preview-face-label {
    Redesigned Settings Panel (7 Tabs + Clean Section Cards),
    Model Download Progress Modal & People Tab Progress Bar
    ========================================================================== */
-
-.settings-content {
-  max-width: 780px;
-}
 
 .settings-tabs {
   gap: 3px;
@@ -12508,18 +12028,6 @@ body[data-theme="vintage"] .prompt-editor textarea:focus {
   color: var(--primary-dark);
 }
 
-body[data-theme="classic"] .btn.active:not(.primary):not(.danger):not(#previewFavoriteBtn) {
-  background: rgba(174, 118, 78, 0.14);
-  border-color: rgba(174, 118, 78, 0.55);
-  color: var(--primary-dark);
-  box-shadow: 0 0 0 2px rgba(174, 118, 78, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.7);
-}
-
-body[data-theme="classic"] .btn.active:not(.primary):not(.danger):not(#previewFavoriteBtn):hover {
-  background: rgba(174, 118, 78, 0.2);
-  border-color: var(--primary);
-}
-
 body[data-theme="paper"] .btn.active:not(.primary):not(.danger):not(#previewFavoriteBtn) {
   background: #362e26;
   border-color: #362e26;
@@ -12916,11 +12424,6 @@ body[data-theme="paper"] .place-picker-card.is-selected {
   box-shadow: 3px 3px 0 #2a241e;
 }
 
-body[data-theme="paper"] .compare-picker-label select {
-  border-radius: 2px;
-  border-color: var(--ink-line, #2a241e);
-}
-
 body[data-theme="vintage"] .footprint-source-badge {
   border-radius: 2px;
   background: rgba(235, 146, 52, 0.9);
@@ -12957,13 +12460,6 @@ body[data-theme="vintage"] .place-picker-card.is-selected .place-picker-check {
   background: #eb9234;
   border-color: #eb9234;
   color: #161310;
-}
-
-body[data-theme="vintage"] .compare-picker-label select {
-  border-radius: 2px;
-  background-color: #1b1714;
-  border-color: rgba(235, 146, 52, 0.28);
-  color: #f3e8d8;
 }
 
 /* ==========================================================================
@@ -13246,10 +12742,6 @@ body[data-theme="vintage"] .compare-picker-label select {
   background: color-mix(in srgb, var(--panel-solid) 92%, transparent);
   backdrop-filter: blur(18px) saturate(1.15);
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.18);
-}
-
-.footprints-map-drawer:not(.hidden) {
-  animation: fpDrawerIn var(--dur-ui) var(--ease-out) both;
 }
 
 @keyframes fpDrawerIn {
@@ -14295,7 +13787,6 @@ body[data-theme="vintage"] .fp-map-error-banner {
   }
 }
 
-
 /* ==========================================================================
    Phase 1: Local Vector Search, Similar Banner & Duplicate Mode Selector
    ========================================================================== */
@@ -14328,45 +13819,13 @@ body[data-theme="vintage"] .fp-map-error-banner {
   cursor: pointer;
 }
 
-.vector-engine-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-  flex-wrap: wrap;
-  padding: 12px 14px;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border);
-  background: var(--bg-deep);
-}
-
-.vector-engine-meta {
-  flex: 1;
-  min-width: 220px;
-}
-
-.vector-engine-status {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--text);
-  margin-bottom: 4px;
-}
-
-.vector-engine-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
 body[data-theme="paper"] .similar-search-banner,
-body[data-theme="paper"] .vector-engine-row,
 body[data-theme="paper"] .dup-mode-select {
   border-radius: 2px;
   border-color: var(--ink-line, #2a241e);
 }
 
 body[data-theme="vintage"] .similar-search-banner,
-body[data-theme="vintage"] .vector-engine-row,
 body[data-theme="vintage"] .dup-mode-select {
   border-radius: 2px;
   background-color: #1b1714;

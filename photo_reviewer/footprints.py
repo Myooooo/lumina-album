@@ -110,13 +110,6 @@ def _capture_year(photo: dict[str, Any]) -> int | None:
     return int(text) if text.isdigit() else None
 
 
-def _strip_suffix(text: str, suffixes) -> str:
-    for suffix in suffixes:
-        if len(text) > len(suffix) + _MIN_NAME and text.endswith(suffix):
-            return text[: -len(suffix)]
-    return text
-
-
 #: A place name that is only a country adds nothing: "中华人民共和国北角咀路" is a
 #: street, and showing it next to 北京市 reads as a data error. Those rows are kept
 #: under a catch-all so their photos are still counted.
