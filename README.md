@@ -188,7 +188,7 @@ sudo apt install ffmpeg        # Linux
 | `PHOTO_MERGE_LIVE_PHOTOS` | `true` | 合并显示实况照片 |
 | `PHOTO_MEMORY_WINDOW_DAYS` | `0` | 「那年今日」时间范围（0 = 只看同一天） |
 | `PHOTO_FACE_ENABLED` | `true` | 是否启用本地人物与宠物识别 |
-| `PHOTO_FACE_AUTO_SCAN` | `false` | 同步/整理相册后是否自动后台增量扫描人物 |
+| `PHOTO_FACE_AUTO_SCAN` | `true` | 同步/整理相册后是否自动后台增量扫描人物 |
 | `PHOTO_FACE_MODEL` | `buffalo_l` | 人脸模型：`buffalo_l`（高精度）或 `buffalo_s`（轻量） |
 | `PHOTO_FACE_DETECT_PETS` | `true` | 是否同时识别宠物猫狗 |
 | `PHOTO_FACE_MATCH_THRESHOLD` | `0.40` | 自动归类余弦距离阈值（0.25–0.75，越小越严格） |
@@ -215,7 +215,7 @@ sudo apt install ffmpeg        # Linux
 
 提示词只有评价风格和评分标准是开放的；每张照片先用固定的「说人话」规则写一句简评，再由模型判断这句是不是只是画面说明（是则重写），最后单独按评分标准打分、打标签、起标题。粘贴一份完整提示词也会被自动裁掉固定部分。用本地 9B 级模型实测时，把写简评和打分分开、并在必要时重写一句，比一次输出 JSON 更不容易把简评写成画面说明。
 
-`PHOTO_HOST` / `PHOTO_PORT` / `PHOTO_DEBUG` / `PHOTO_OPEN_BROWSER` 只从环境变量读取；`PHOTO_FFMPEG_PATH` 可由设置页安装器写入数据库并持久化。
+`PHOTO_HOST` / `PHOTO_PORT` / `PHOTO_DEBUG` / `PHOTO_OPEN_BROWSER` / `PHOTO_DATA_DIR` / `PHOTO_DB_PATH` / `PHOTO_ALLOWED_ORIGINS` / `PHOTO_LAN_READONLY_PIN` 只从环境变量读取；`PHOTO_FFMPEG_PATH` 可由设置页安装器写入数据库并持久化。
 
 ## NVIDIA GPU 加速
 
@@ -244,7 +244,7 @@ npm install
 node tests/frontend_dom.test.js
 ```
 
-`tests/frontend_dom.test.js` 会加载真实的 `index.html` 与这六个脚本，用桩接住 `/api/*`，再检查画廊是否渲染、toast 是否把文本当文本、弹窗是否按打开顺序分层、Escape 是否只关最上面那个。
+`tests/frontend_dom.test.js` 会加载真实的 `index.html` 与其中声明的全部脚本，用桩接住 `/api/*`，再检查画廊是否渲染、toast 是否把文本当文本、弹窗是否按打开顺序分层、Escape 是否只关最上面那个。
 
 ## 已知限制
 

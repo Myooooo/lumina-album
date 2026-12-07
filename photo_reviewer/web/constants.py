@@ -22,14 +22,10 @@ MAX_EXPORT_PHOTOS = 300
 VISUAL_SEARCH_MAX = 24
 VISUAL_SEARCH_BATCH = 4
 
-#: The search strategies offered to the user: ``visual`` looks at the pixels, the
-#: other one reads the index.
-#:
-#: Two, not four. `keyword` only matched a word that happened to be in a caption
-#: (0 results for 4 of 5 ordinary queries), and `semantic` was strictly dominated
-#: by `smart` - same model call, no local recall, and a hard 502 instead of a
-#: graceful fallback. `visual` stays because it answers a different question by
-#: different means.
+#: The search strategies offered to the user:
+#: ``smart`` (local vector semantic + keyword / LLM fallback),
+#: ``keyword`` (instant local substring match, no model call), and
+#: ``visual`` (send candidate images directly to the vision model).
 SEARCH_MODES = ("smart", "keyword", "visual")
 
 #: How long to wait for the model's `/models` before deciding it is down. Short on

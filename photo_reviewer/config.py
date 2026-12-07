@@ -354,8 +354,8 @@ class Config:
     video_processing: str = field(
         default_factory=lambda: os.getenv("PHOTO_VIDEO_PROCESSING", "ffmpeg")
     )
-    #: Directory holding ffmpeg/ffprobe. Environment only: it describes the
-    #: machine, not the album, so it must not be pinned by a database row.
+    #: Directory holding ffmpeg/ffprobe. Can be provided via environment or
+    #: persisted to SQLite by the settings dialog's one-click installer.
     ffmpeg_path: str = field(default_factory=lambda: os.getenv("PHOTO_FFMPEG_PATH", ""))
 
     # Local People & Pets (face + cat/dog) recognition settings.
